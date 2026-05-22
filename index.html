@@ -233,9 +233,9 @@
   /* Death overlay */
   .death-overlay {
     position: fixed; inset: 0;
-    background: rgba(2,16,30,0.7);
+    background: rgba(2,16,30,0.78);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    z-index: 30; display: none;
+    z-index: 50; display: none;
     align-items: center; justify-content: center; flex-direction: column;
     pointer-events: auto; cursor: pointer;
     font-family: 'Orbitron', sans-serif;
@@ -1885,7 +1885,7 @@ window.addEventListener('keydown', e => {
     if (currentStage === 'sniper' || currentStage === 'rappel') queueStageFire(mouseX, mouseY);
   }
   if (e.key.toLowerCase() === 'g') debug = !debug;
-  if (e.key.toLowerCase() === 'r' && gameState === 'playing' && currentStage === 'topdown') restartCurrentMission();
+  if (e.key.toLowerCase() === 'r' && gameState === 'playing') restartCurrentMission();
 });
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 window.addEventListener('mousedown', e => { if (e.button === 0) mouseDown = true; });
@@ -2035,6 +2035,7 @@ function startMission(missionN) {
   gameState = 'playing';
   resetStats();
   applyLoadout();
+  player.hp = player.maxHp; // match maxHp from any upgrades just applied
 
   scoreOverlay.classList.remove('show');
   shopOverlay.classList.remove('show');
@@ -2102,7 +2103,9 @@ function enterTopdownStage() {
 
   player.x = (spawnRoom.cx + 0.5) * TILE;
   player.y = (spawnRoom.cy + 0.5) * TILE;
-  player.hp = player.maxHp;
+  // NOTE: HP is intentionally NOT reset here so damage taken in rappel
+  // carries through into the breach. restartCurrentMission() resets HP
+  // explicitly on a topdown death-retry.
   player.alive = true;
   player.invuln = 0;
   player.facing = 0;
@@ -2115,6 +2118,12 @@ function enterTopdownStage() {
   calloutTexts.length = 0;
   camera.x = player.x; camera.y = player.y;
 
+  // Per-stage stats reset (so a topdown retry starts with clean room-clear stats).
+  stats.bulletsFired = 0;
+  stats.bulletsHit = 0;
+  stats.kills = { drone: 0, turret: 0 };
+  stats.itemsCollected = { dataChip: 0, cache: 0, health: 0 };
+
   document.getElementById('objText').textContent = 'LOCATE EXTRACTION POINT';
 }
 
@@ -2122,6 +2131,8 @@ function restartCurrentMission() {
   // Re-enter the current stage only. Sniper completion is permanent so we
   // shouldn't get here from sniper, but route there safely if we do.
   deathOverlay.classList.remove('show');
+  // Death always restores HP for the retry attempt.
+  player.hp = player.maxHp;
   if (currentStage === 'sniper') enterSniperStage();
   else if (currentStage === 'rappel') enterRappelStage();
   else enterTopdownStage();
@@ -2218,7 +2229,7 @@ function showScoreScreen() {
       <span class="value">+${r.value} CR</span>
     `;
     rowsEl.appendChild(div);
-    setTimeout(() => div.classList.add('show'), 200 + idx * 180);
+    setTimeout(() => div.classList.add('show'), 160 + idx * 85);
   });
   scoreOverlay.classList.add('show');
   // Total reveal
@@ -2238,11 +2249,11 @@ function showScoreScreen() {
       else valEl.textContent = target + ' CR';
     };
     requestAnimationFrame(tick);
-  }, 200 + breakdown.rows.length * 180);
+  }, 200 + breakdown.rows.length * 85);
   // Button
   setTimeout(() => {
     document.getElementById('scoreBtn').classList.add('show');
-  }, 500 + breakdown.rows.length * 180);
+  }, 380 + breakdown.rows.length * 85);
   // Apply credits
   loadout.credits += breakdown.total;
 }
@@ -2672,52 +2683,75 @@ function resetSniperStage() {
     }
   }
   sniperStage = {
-    timeLeft: 30,
+    timeLeft: 35,
     hits: 0, misses: 0, headshots: 0,
-    spawnTimer: 1.2,
+    spawnTimer: 1.4,
     windowGrid: grid,
   };
   sniperTargets = [];
   stageBullets = [];
   stageParticles = [];
   stageFireQueue.length = 0;
+  // Per-stage stats reset.
+  stats.sniper = { hits: 0, misses: 0, headshots: 0 };
 }
 
+// A silhouette is a patrol that walks horizontally past a window — entering
+// off one edge, sliding across, exiting the other side. Total visible time
+// ~3.5-4.5s, so the player can track and lead the shot.
 function spawnSniperTarget() {
   const occupied = new Set(sniperTargets.map(t => t.windowId));
   const free = sniperStage.windowGrid.filter(w => !occupied.has(w.id));
   if (free.length === 0) return;
   const win = free[Math.floor(Math.random() * free.length)];
+  const dir = Math.random() < 0.5 ? 1 : -1; // +1 = left-to-right, -1 = right-to-left
   sniperTargets.push({
     windowId: win.id,
     wx: win.x, wy: win.y, ww: win.w, wh: win.h,
-    state: 'rising', // rising -> showing -> retracting -> (removed)  or  -> hit
+    state: 'sliding', // sliding -> (removed when exits)   or   -> hit
     t: 0,
-    holdTime: 0.7 + Math.random() * 0.7,
+    slideTime: 3.5 + Math.random() * 1.2,
+    dir,
   });
 }
 
+// Returns { silX, silY, silW, silH, headTopY, visibleW } in screen space
+// for the silhouette's current position within its window, or null if the
+// silhouette is fully off-window. Used by both render and hit-test.
+function getSniperTargetGeom(tg) {
+  const win = { x: tg.wx, y: tg.wy, w: tg.ww, h: tg.wh };
+  const silW = win.w * 0.55;
+  const silH = win.h * 0.90;
+  const silY = win.y + (win.h - silH) - 4; // anchored near bottom of window (standing)
+  // Slide travels from one off-edge to the other.
+  const progress = Math.min(1, tg.t / tg.slideTime);
+  const startCx = tg.dir > 0 ? win.x - silW * 0.5 : win.x + win.w + silW * 0.5;
+  const endCx   = tg.dir > 0 ? win.x + win.w + silW * 0.5 : win.x - silW * 0.5;
+  const cx = startCx + (endCx - startCx) * progress;
+  const silX = cx - silW / 2;
+  // Clip extents against window
+  const cxL = Math.max(silX, win.x);
+  const cxR = Math.min(silX + silW, win.x + win.w);
+  const visibleW = Math.max(0, cxR - cxL);
+  if (visibleW <= 0) return null;
+  return { win, silX, silY, silW, silH, visibleX: cxL, visibleW, headTopY: silY };
+}
+
 function fireSniperShot(cx, cy) {
-  // Test against showing/rising targets (rising is also vulnerable in upper visible portion)
   let hit = null;
   let isHeadshot = false;
   for (const tg of sniperTargets) {
-    if (tg.state !== 'showing' && tg.state !== 'rising') continue;
-    const silX = tg.wx + 4;
-    const silW = tg.ww - 8;
-    // visible silhouette height based on state
-    let progress = 1;
-    if (tg.state === 'rising') progress = Math.min(1, tg.t / 0.18);
-    const silH = tg.wh - 4;
-    const visibleH = silH * progress;
-    const silTopY = tg.wy + silH - visibleH;
-    const silBottomY = tg.wy + silH;
-    if (cx >= silX && cx <= silX + silW && cy >= silTopY && cy <= silBottomY) {
-      hit = tg;
-      const headBand = silTopY + visibleH * 0.32;
-      isHeadshot = cy <= headBand;
-      break;
-    }
+    if (tg.state !== 'sliding') continue;
+    const geom = getSniperTargetGeom(tg);
+    if (!geom) continue;
+    // Click must be inside both the silhouette's visible band AND the window
+    if (cx < geom.visibleX || cx > geom.visibleX + geom.visibleW) continue;
+    if (cy < geom.silY || cy > geom.silY + geom.silH) continue;
+    if (cy < geom.win.y || cy > geom.win.y + geom.win.h) continue;
+    hit = tg;
+    // Headshot zone: top 36% of silhouette (helmet + head)
+    isHeadshot = cy <= geom.silY + geom.silH * 0.36;
+    break;
   }
   if (hit) {
     hit.state = 'hit';
@@ -2740,22 +2774,23 @@ function updateSniper(dt) {
     fireSniperShot(click.x, click.y);
   }
 
-  // Target spawning
-  const showingCount = sniperTargets.filter(t => t.state === 'rising' || t.state === 'showing').length;
+  // Target spawning: at most 2 active patrols at a time, spaced ~1.2-2.0s apart.
+  const activeCount = sniperTargets.filter(t => t.state === 'sliding').length;
   sniperStage.spawnTimer -= dt;
-  if (sniperStage.spawnTimer <= 0 && showingCount < 3) {
+  if (sniperStage.spawnTimer <= 0 && activeCount < 2) {
     spawnSniperTarget();
-    sniperStage.spawnTimer = 0.55 + Math.random() * 0.65;
+    sniperStage.spawnTimer = 1.2 + Math.random() * 0.8;
   }
 
   // Target state machines
   for (let i = sniperTargets.length - 1; i >= 0; i--) {
     const tg = sniperTargets[i];
     tg.t += dt;
-    if (tg.state === 'rising' && tg.t >= 0.18) { tg.state = 'showing'; tg.t = 0; }
-    else if (tg.state === 'showing' && tg.t >= tg.holdTime) { tg.state = 'retracting'; tg.t = 0; }
-    else if (tg.state === 'retracting' && tg.t >= 0.18) { sniperTargets.splice(i, 1); }
-    else if (tg.state === 'hit' && tg.t >= 0.35) { sniperTargets.splice(i, 1); }
+    if (tg.state === 'sliding' && tg.t >= tg.slideTime) {
+      sniperTargets.splice(i, 1);
+    } else if (tg.state === 'hit' && tg.t >= 0.4) {
+      sniperTargets.splice(i, 1);
+    }
   }
 
   // Particles
@@ -2769,8 +2804,8 @@ function updateSniper(dt) {
 
   updateSniperHUD();
 
-  // Stage completion: timer expires OR 12 hits.
-  if (sniperStage.timeLeft <= 0 || sniperStage.hits >= 12) {
+  // Stage completion: timer expires OR 10 hits.
+  if (sniperStage.timeLeft <= 0 || sniperStage.hits >= 10) {
     finalizeSniperStats();
     advanceStage();
   }
@@ -2782,47 +2817,68 @@ function finalizeSniperStats() {
   stats.sniper.headshots = sniperStage.headshots;
 }
 
-function drawSniperTarget(g, tg) {
-  let progress = 1;
-  if (tg.state === 'rising') progress = Math.min(1, tg.t / 0.18);
-  else if (tg.state === 'retracting') progress = 1 - Math.min(1, tg.t / 0.18);
-  else if (tg.state === 'hit') progress = 1 - Math.min(1, tg.t / 0.35);
-  if (progress <= 0.01) return;
-
-  const silX = tg.wx + 4;
-  const silW = tg.ww - 8;
-  const silH = tg.wh - 4;
-  const visibleH = silH * progress;
-  const startY = tg.wy + silH - visibleH;
-
-  // Light bleed behind silhouette (warm orange room light)
-  if (tg.state !== 'hit') {
-    g.beginFill(0xff8e3c, 0.18);
-    g.drawRect(tg.wx, tg.wy, tg.ww, tg.wh);
-    g.endFill();
-  }
-
-  // Body
-  const bodyTop = startY + visibleH * 0.35;
-  const bodyH = (tg.wy + silH) - bodyTop;
-  g.beginFill(0x080a14, 1);
-  g.drawRect(silX + silW * 0.22, bodyTop, silW * 0.56, bodyH);
+// Clip a rect to a window and emit it as a filled draw. Used to make sure
+// the silhouette only paints where the window glass is.
+function drawClippedRect(g, color, alpha, rx, ry, rw, rh, win) {
+  const x1 = Math.max(rx, win.x);
+  const y1 = Math.max(ry, win.y);
+  const x2 = Math.min(rx + rw, win.x + win.w);
+  const y2 = Math.min(ry + rh, win.y + win.h);
+  if (x2 <= x1 || y2 <= y1) return;
+  g.beginFill(color, alpha);
+  g.drawRect(x1, y1, x2 - x1, y2 - y1);
   g.endFill();
-  // Head (only when enough is visible)
-  if (progress > 0.45) {
-    const headY = startY + visibleH * 0.22;
-    const headR = silW * 0.16;
-    g.beginFill(0x080a14, 1);
-    g.drawCircle(silX + silW / 2, headY, headR);
-    g.endFill();
-  }
-  // Hit flash overlay
+}
+
+function drawSniperTarget(g, tg) {
+  // Hit animation: brief flash then removed. Skip silhouette draw on hit.
   if (tg.state === 'hit') {
-    const flashA = (1 - Math.min(1, tg.t / 0.35)) * 0.85;
+    const flashA = (1 - Math.min(1, tg.t / 0.4)) * 0.85;
     g.beginFill(0xff3ea0, flashA);
     g.drawRect(tg.wx, tg.wy, tg.ww, tg.wh);
     g.endFill();
+    return;
   }
+  const geom = getSniperTargetGeom(tg);
+  if (!geom) return;
+  const { win, silX, silY, silW, silH } = geom;
+
+  // Soft warm light bleed behind the silhouette (room light through curtain)
+  drawClippedRect(g, 0xff8e3c, 0.14, silX - 4, silY - 2, silW + 8, silH + 4, win);
+
+  // Silhouette built from rectangles so clipping to window is trivial.
+  // Anatomy: helmet, head, torso, two arms, two legs.
+  const helmetH = silH * 0.16;
+  const headH   = silH * 0.16;
+  const torsoH  = silH * 0.38;
+  const legsH   = silH - helmetH - headH - torsoH; // remainder
+
+  // Helmet
+  drawClippedRect(g, 0x080a14, 1, silX + silW * 0.22, silY,                  silW * 0.56, helmetH, win);
+  // Head
+  drawClippedRect(g, 0x080a14, 1, silX + silW * 0.28, silY + helmetH,        silW * 0.44, headH, win);
+  // Torso
+  drawClippedRect(g, 0x080a14, 1, silX + silW * 0.18, silY + helmetH + headH, silW * 0.64, torsoH, win);
+  // Arms (slightly offset to suggest motion: leading arm forward)
+  const armSwing = Math.sin(tg.t * 6) * silW * 0.04;
+  const armY = silY + helmetH + headH + silH * 0.04;
+  const armH = torsoH * 0.85;
+  // Leading arm (in direction of motion)
+  drawClippedRect(g, 0x080a14, 1,
+    silX + (tg.dir > 0 ? silW * 0.78 : silW * 0.09) + armSwing * tg.dir,
+    armY, silW * 0.13, armH, win);
+  // Trailing arm
+  drawClippedRect(g, 0x080a14, 1,
+    silX + (tg.dir > 0 ? silW * 0.09 : silW * 0.78) - armSwing * tg.dir,
+    armY, silW * 0.13, armH, win);
+  // Legs (two columns with a small walking offset)
+  const legPhase = Math.sin(tg.t * 7);
+  drawClippedRect(g, 0x080a14, 1,
+    silX + silW * 0.28, silY + helmetH + headH + torsoH + Math.max(0, legPhase) * 2,
+    silW * 0.18, legsH - Math.max(0, legPhase) * 2, win);
+  drawClippedRect(g, 0x080a14, 1,
+    silX + silW * 0.54, silY + helmetH + headH + torsoH + Math.max(0, -legPhase) * 2,
+    silW * 0.18, legsH - Math.max(0, -legPhase) * 2, win);
 }
 
 function renderSniper() {
@@ -2865,18 +2921,20 @@ function updateSniperHUD() {
 
 // ----- Rappel stage -----
 
-const RAPPEL_TOTAL_Y = 2400; // virtual descent distance (px)
 const RAPPEL_SPEEDS = { slow: 80, normal: 170, fast: 290 };
+// Total descent scales with screen height so the rappel runs ~12-14s at normal
+// speed regardless of viewport. Capped to ensure enough rows for enemies.
+function rappelTotalY() { return Math.max(1800, H * 3.2); }
 
 function resetRappelStage() {
-  // Build a window grid for the rappel building. The building is twice as
-  // wide as the screen visually but we keep windows constrained to viewport.
+  const TOTAL_Y = rappelTotalY();
+  // Build a window grid for the rappel building.
   const cols = 4;
   const rowsPerScreen = 3;
-  const rowCount = Math.ceil((RAPPEL_TOTAL_Y + H) / (H / rowsPerScreen));
+  const cellH = H / rowsPerScreen;
+  const rowCount = Math.max(8, Math.ceil((TOTAL_Y + H) / cellH));
   const marginX = Math.max(60, W * 0.1);
   const cellW = (W - marginX * 2) / cols;
-  const cellH = H / rowsPerScreen;
   const grid = [];
   for (let r = 0; r < rowCount; r++) {
     for (let c = 0; c < cols; c++) {
@@ -2890,17 +2948,23 @@ function resetRappelStage() {
       });
     }
   }
-  // Deterministic enemy schedule per mission
+  // Deterministic enemy schedule per mission. Pick rows by shuffle-and-take so
+  // we can never infinite-loop if the requested count exceeds available rows.
   const rand = mulberry32((missionNum * 2654435761) >>> 0);
-  const enemyCount = 7 + Math.floor(rand() * 4); // 7..10
-  const enemyRows = new Set();
-  const enemies = [];
-  const minRow = 2;       // first enemy a bit below start
+  const minRow = 2;
   const maxRow = rowCount - 2;
-  while (enemies.length < enemyCount) {
-    const r = minRow + Math.floor(rand() * (maxRow - minRow));
-    if (enemyRows.has(r)) continue;
-    enemyRows.add(r);
+  const availableRows = [];
+  for (let r = minRow; r < maxRow; r++) availableRows.push(r);
+  // Fisher-Yates shuffle with seeded rand
+  for (let i = availableRows.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [availableRows[i], availableRows[j]] = [availableRows[j], availableRows[i]];
+  }
+  const requested = 7 + Math.floor(rand() * 4); // 7..10
+  const enemyCount = Math.min(requested, availableRows.length);
+  const enemies = [];
+  for (let i = 0; i < enemyCount; i++) {
+    const r = availableRows[i];
     const c = Math.floor(rand() * cols);
     const win = grid.find(w => w.row === r && w.col === c);
     if (!win) continue;
@@ -2908,26 +2972,27 @@ function resetRappelStage() {
       windowId: win.id,
       wx: win.x, wy: win.y, ww: win.w, wh: win.h,
       hp: 1,
-      state: 'dormant',  // dormant -> active -> telegraphing -> fired -> dead
+      state: 'dormant',
       t: 0,
-      activated: false,
-      fired: false,
       dead: false,
     });
   }
   rappelStage = {
-    y: 0, totalY: RAPPEL_TOTAL_Y,
+    y: 0, totalY: TOTAL_Y,
     ropeSpeed: RAPPEL_SPEEDS.normal,
     sway: 0,
     windowGrid: grid,
     time: 0,
     floorTotal: rowCount,
     dead: false,
+    fireCooldown: 0,
   };
   rappelEnemies = enemies;
   stageBullets = [];
   stageParticles = [];
   stageFireQueue.length = 0;
+  // Per-stage stats reset (so a rappel retry starts clean).
+  stats.rappel = { time: 0, damageTaken: 0, kills: 0 };
 }
 
 function rappelPlayerScreenX() { return W * 0.42; }
@@ -2967,6 +3032,7 @@ function fireRappelEnemyShot(e) {
 function updateRappel(dt) {
   if (rappelStage.dead) return; // frozen pending death-overlay tap
   rappelStage.time += dt;
+  rappelStage.fireCooldown = Math.max(0, rappelStage.fireCooldown - dt);
   // Rope speed control
   let target = RAPPEL_SPEEDS.normal;
   if (keys.has('w') || keys.has('arrowup'))   target = RAPPEL_SPEEDS.slow;
@@ -2980,10 +3046,18 @@ function updateRappel(dt) {
   // Sway based on speed
   rappelStage.sway = Math.sin(rappelStage.time * 2.6) * (rappelStage.ropeSpeed / 200) * 6;
 
-  // Drain fire queue
+  // Drain fire queue (explicit clicks / taps fire immediately, respecting cooldown)
   while (stageFireQueue.length > 0) {
     const click = stageFireQueue.shift();
-    fireRappelShot(click.x, click.y);
+    if (rappelStage.fireCooldown <= 0) {
+      fireRappelShot(click.x, click.y);
+      rappelStage.fireCooldown = 0.14;
+    }
+  }
+  // Hold mouse / space to auto-fire toward the crosshair
+  if (rappelStage.fireCooldown <= 0 && (mouseDown || keys.has(' '))) {
+    fireRappelShot(mouseX, mouseY);
+    rappelStage.fireCooldown = 0.14;
   }
 
   // Enemy state machine

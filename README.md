@@ -14,6 +14,7 @@ A web-based tactical bullet-hell roguelite. Top-down, single-file, runs in any m
 - `WASD` — move
 - `Space` or `Left Click` — fire
 - `Q` — reload (guns also reload automatically when empty)
+- `E`, `1` / `2` or mouse wheel — switch between your two guns (touch: the `SWAP` button)
 - `G` — toggle debug overlay (drone behavior labels, A* paths, cover slots, dead zones)
 - `R` — restart current mission
 
@@ -34,7 +35,7 @@ A web-based tactical bullet-hell roguelite. Top-down, single-file, runs in any m
 - **Loadout bay** — opens before mission 1 and from the black market. Pick a one-tap preset kit and deploy, hit **Random everything**, or fine-tune every part below.
 - **Pixel sprite editor** — 16×16 sprites for four slots: player, squadmate, drone and turret. Pencil, eraser, fill, colour picker, mirror drawing, editable 16-colour palette, undo, and share codes. Type any word or number as a **seed** to generate a character (same seed, same sprite), or press **Random**. A slot left on "default" keeps the original vector look.
 - **Squadmates** — up to two friendly dawgs follow you, shoot what they can see, and draw some enemy fire. If one goes down, stand next to it to revive it.
-- **Gun builder** — choose a gun core (what it fires), then tune caliber, barrel and magazine. Every core trades something:
+- **Gun builder** — pick a starting gun before mission 1. In the black market you can buy a second gun or replace one you carry; you hold up to two and switch between them, each keeping its own ammo. Every gun core trades something:
 
   | Core | Strength | Weakness |
   |---|---|---|

@@ -13,6 +13,7 @@ A web-based tactical bullet-hell roguelite. Top-down, single-file, runs in any m
 **Desktop**
 - `WASD` — move
 - `Space` or `Left Click` — fire
+- `Q` — reload (guns also reload automatically when empty)
 - `G` — toggle debug overlay (drone behavior labels, A* paths, cover slots, dead zones)
 - `R` — restart current mission
 
@@ -30,6 +31,23 @@ A web-based tactical bullet-hell roguelite. Top-down, single-file, runs in any m
 - **Mission loop** — play → score tally → black-market shop → deploy. Difficulty scales 15% per mission.
 - **Loadout** — 4 weapons (PROTOTYPE pistol, AERO-9 SMG, SCATTER shotgun, ION LANCE plasma), 4 upgrade tracks (HP, damage, speed, fire rate), full-heal consumable.
 - **Pickups** — health orbs, data chips (+40cr), and rare caches (+200cr).
+- **Loadout bay** — opens before mission 1 and from the black market. Pick a one-tap preset kit and deploy, hit **Random everything**, or fine-tune every part below.
+- **Pixel sprite editor** — 16×16 sprites for four slots: player, squadmate, drone and turret. Pencil, eraser, fill, colour picker, mirror drawing, editable 16-colour palette, undo, and share codes. Type any word or number as a **seed** to generate a character (same seed, same sprite), or press **Random**. A slot left on "default" keeps the original vector look.
+- **Squadmates** — up to two friendly dawgs follow you, shoot what they can see, and draw some enemy fire. If one goes down, stand next to it to revive it.
+- **Gun builder** — choose a gun core (what it fires), then tune caliber, barrel and magazine. Every core trades something:
+
+  | Core | Strength | Weakness |
+  |---|---|---|
+  | PROTOTYPE bolt | accurate, big magazine | no special effect |
+  | AERO-9 needles | highest fire rate | wide spread, long reload |
+  | SCATTER pellets | huge close-range burst | each pellet weakens with distance |
+  | ION LANCE plasma | big hits, wide hitbox | slow shots, small magazine |
+  | HORNET rockets | splash damage hits groups | slow reload, hurts you up close |
+  | RAILSPIKE | pierces up to 4 targets | slow fire, no spread |
+  | RICOCHET discs | bounce off walls 3 times | slow discs, low damage |
+
+  Tuning sliders run from -2 to +2. Heavy caliber hits harder but fires slower; a long barrel is more accurate and reaches further but fires slower; an extended magazine holds more but reloads slower and weighs you down. The bay shows burst and sustained damage, range, magazine, reload and mobility, with arrows against the stock core.
+- **Chassis** — Light (+15% speed, −20 HP), Standard, or Heavy (+35 HP, −12% speed).
 
 ---
 
@@ -86,7 +104,8 @@ If you want `cyberdawgs.yuccabucca.com` instead of the github.io URL:
 - Visibility cone via Red Blob's corner-cast algorithm (3 rays per wall corner ±epsilon)
 - A* pathfinding capped at 600 nodes per call, repath max once per 0.6s per drone
 - HTML/CSS shop overlay (not Pixi) for cleaner styling and click delegation
-- Storage in-memory only — no `localStorage` (loadout resets on tab close, easy to add later)
+- Loadout setup and sprites are saved in `localStorage` (`cyberdawgs.setup.v1`, `cyberdawgs.sprites.v1`); credits and upgrades still reset on tab close
+- Sprites are palette-indexed 16×16 grids turned into nearest-neighbour Pixi textures and drawn from a per-frame sprite pool
 
 ---
 

@@ -98,6 +98,9 @@
     letter-spacing: 0.4em; color: rgba(255,255,255,0.7);
   }
   .health-panel .weapon { color: var(--aero-warn); }
+  .health-panel .label-row { gap: 8px; }
+  .health-panel .weapon { text-align: right; letter-spacing: 0.25em; }
+  .health-panel .weapon.reloading { color: var(--aero-magenta-soft); }
   .health-bar-track {
     height: clamp(8px, 1.4vmin, 12px);
     background: rgba(0,20,40,0.6); border-radius: 7px;
@@ -196,6 +199,18 @@
     -webkit-touch-callout: none;
   }
   body.touch-mode .fire-btn { display: flex; }
+  .swap-btn {
+    position: fixed; display: none; align-items: center; justify-content: center;
+    right: calc(32px + env(safe-area-inset-right) + clamp(80px, 15vmin, 110px));
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    width: clamp(56px, 10vmin, 76px); height: clamp(56px, 10vmin, 76px); border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, rgba(255,255,255,0.6), rgba(95,200,232,0.55) 55%, rgba(10,58,92,0.9));
+    border: 2px solid rgba(255,255,255,0.5); color: white; z-index: 16; pointer-events: auto;
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: clamp(9px, 1.3vmin, 11px); letter-spacing: 0.2em;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.6), 0 4px 16px rgba(95,200,232,0.45);
+    -webkit-user-select: none; user-select: none;
+  }
+  body.touch-mode.two-guns .swap-btn { display: flex; }
   .fire-btn::before {
     content: ''; position: absolute;
     top: 8%; left: 18%; width: 50%; height: 30%;
@@ -538,6 +553,7 @@
   body.stage-prelude .hud-legend,
   body.stage-prelude .joy,
   body.stage-prelude .fire-btn,
+  body.stage-prelude .swap-btn,
   body.stage-prelude .hint,
   body.stage-prelude .hud-title,
   body.stage-prelude .objective { display: none !important; }
@@ -657,6 +673,8 @@
     text-shadow: 0 1px 0 rgba(0,0,0,0.3);
   }
   .equip-btn { background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(95,200,232,0.6)); }
+  .shop-card .buy-btn + .buy-btn, .shop-card .equip-btn + .buy-btn { margin-top: 4px; }
+  .buy-btn.alt { background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(95,200,232,0.35)); }
   .equip-btn.is-equipped {
     background: rgba(136,247,199,0.3);
     border-color: var(--aero-mint);
@@ -685,6 +703,130 @@
     flex-shrink: 0;
   }
   .next-mission .v { color: var(--aero-warn); margin-left: 6px; font-weight: 700; }
+
+  /* ----- Loadout bay + sprite editor ----- */
+  .bay-overlay, .editor-overlay {
+    position: fixed; inset: 0;
+    background: rgba(2,16,30,0.9);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    z-index: 45; display: none;
+    flex-direction: column;
+    font-family: 'Orbitron', sans-serif;
+    padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+  .editor-overlay { z-index: 50; align-items: center; justify-content: center; background: rgba(2,16,30,0.75); }
+  .bay-overlay.show, .editor-overlay.show { display: flex; animation: fadeIn 0.3s; }
+  .bay-overlay input, .editor-overlay input, .editor-overlay textarea { user-select: text; -webkit-user-select: text; touch-action: auto; }
+  .hint-txt { font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em; text-transform: none; color: rgba(255,255,255,0.4); margin-left: 6px; font-size: 9px; }
+  .bay-card { padding: 12px; margin-bottom: 12px; border-radius: 10px; min-width: 0; }
+  .bay-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .bay-title-row .shop-section-title { margin: 0; }
+  .bay-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .bay-cols .bay-card { margin-bottom: 0; }
+  .bay-label { font-size: 9px; letter-spacing: 0.3em; color: rgba(255,255,255,0.55); margin-bottom: 6px; }
+  .bay-field { margin-top: 12px; }
+
+  .mini-btn, .seg-btn, .preset-chip, .core-chip, .swatch {
+    font-family: 'Orbitron', sans-serif; color: white; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.3); border-radius: 6px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(95,200,232,0.22));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
+    transition: transform 0.08s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .mini-btn:active, .seg-btn:active, .preset-chip:active, .core-chip:active { transform: scale(0.97); }
+  .mini-btn { padding: 7px 10px; font-size: 9px; font-weight: 700; letter-spacing: 0.2em; }
+  .mini-btn.accent { background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,62,160,0.6)); }
+  .mini-btn.active, .seg-btn.active, .preset-chip.active, .core-chip.active {
+    border-color: var(--aero-mint); box-shadow: 0 0 12px rgba(136,247,199,0.4), inset 0 1px 0 rgba(255,255,255,0.4);
+    background: linear-gradient(180deg, rgba(136,247,199,0.35), rgba(95,200,232,0.25));
+  }
+  .back-btn { padding: 14px 14px; flex-shrink: 0; }
+
+  .preset-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
+  .preset-chip { padding: 9px 8px; display: flex; flex-direction: column; gap: 3px; text-align: left; }
+  .pc-name { font-size: 10px; font-weight: 900; letter-spacing: 0.15em; }
+  .pc-sub { font-family: 'JetBrains Mono', monospace; font-size: 8px; letter-spacing: 0.05em; }
+
+  .char-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .char-card { border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgba(0,20,40,0.35); min-width: 0; }
+  .char-card.dimmed { opacity: 0.45; }
+  .char-role { font-size: 7px; letter-spacing: 0.3em; align-self: stretch; text-align: center; border-radius: 3px; padding: 2px 0; }
+  .role-you .char-role { background: rgba(95,200,232,0.25); color: var(--aero-glow); }
+  .role-friend .char-role { background: rgba(136,247,199,0.22); color: var(--aero-mint); }
+  .role-enemy .char-role { background: rgba(255,62,160,0.22); color: var(--aero-magenta-soft); }
+  .char-canvas { width: 64px; height: 64px; image-rendering: pixelated; background: #0e3550; border-radius: 6px; max-width: 100%; }
+  .char-name { font-size: 8px; font-weight: 900; letter-spacing: 0.12em; }
+  .char-seed { font-family: 'JetBrains Mono', monospace; font-size: 7px; color: rgba(255,255,255,0.5); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .char-actions { display: flex; flex-direction: column; gap: 4px; align-self: stretch; }
+  .char-actions .mini-btn { padding: 5px 2px; font-size: 7px; letter-spacing: 0.12em; }
+
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg-btn { flex: 1; min-width: 70px; padding: 7px 6px; font-size: 9px; font-weight: 900; letter-spacing: 0.15em; display: flex; flex-direction: column; gap: 2px; align-items: center; }
+  .seg-btn small { font-family: 'JetBrains Mono', monospace; font-size: 7px; font-weight: 400; letter-spacing: 0.02em; color: rgba(255,255,255,0.55); }
+
+  .core-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+  .core-chip { padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .core-chip.locked { opacity: 0.35; cursor: not-allowed; }
+  .gun-slot-tabs { margin-bottom: 8px; }
+  .core-icon { width: 100%; height: 26px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; text-shadow: 0 0 10px currentColor; }
+  .core-name { font-size: 8px; font-weight: 700; letter-spacing: 0.12em; }
+  .core-detail { margin-top: 10px; }
+  .cd-name { font-weight: 900; font-size: 12px; letter-spacing: 0.25em; }
+  .cd-desc { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: rgba(255,255,255,0.7); margin: 4px 0; line-height: 1.4; }
+  .cd-procon { display: flex; flex-direction: column; gap: 2px; font-family: 'JetBrains Mono', monospace; font-size: 9px; }
+  .cd-procon .pro { color: var(--aero-mint); } .cd-procon .con { color: var(--aero-magenta-soft); }
+  .cd-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  .cd-tags span { font-size: 7px; letter-spacing: 0.15em; padding: 3px 6px; border-radius: 3px; background: rgba(255,216,77,0.15); color: var(--aero-warn); border: 1px solid rgba(255,216,77,0.35); }
+  .gun-stats { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .stat-bar { display: grid; grid-template-columns: 84px 1fr 52px; align-items: center; gap: 8px; font-size: 8px; letter-spacing: 0.15em; }
+  .sb-label { color: rgba(255,255,255,0.6); }
+  .sb-track { height: 6px; border-radius: 3px; background: rgba(0,20,40,0.6); border: 1px solid rgba(255,255,255,0.12); overflow: hidden; }
+  .sb-fill { display: block; height: 100%; border-radius: 3px; box-shadow: 0 0 8px currentColor; transition: width 0.2s; }
+  .sb-val { font-family: 'JetBrains Mono', monospace; text-align: right; color: white; }
+  .sb-val.up { color: var(--aero-mint); } .sb-val.up::after { content: ' ▲'; font-size: 7px; }
+  .sb-val.down { color: var(--aero-magenta-soft); } .sb-val.down::after { content: ' ▼'; font-size: 7px; }
+  .fine-tune { margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; }
+  .fine-tune summary, .share summary { cursor: pointer; font-size: 10px; font-weight: 900; letter-spacing: 0.3em; color: var(--aero-glow); }
+  .tune-row { margin: 10px 0; }
+  .tune-head { display: flex; justify-content: space-between; font-size: 9px; letter-spacing: 0.25em; }
+  .tune-val { color: var(--aero-warn); }
+  .tune-track { display: grid; grid-template-columns: 64px 1fr 64px; gap: 6px; align-items: center; margin: 4px 0; font-size: 7px; letter-spacing: 0.15em; color: rgba(255,255,255,0.5); }
+  .tune-hi { text-align: right; }
+  .tune-track input { width: 100%; accent-color: var(--aero-magenta); touch-action: pan-y; }
+  .tune-desc { font-family: 'JetBrains Mono', monospace; font-size: 8px; color: rgba(255,255,255,0.45); }
+
+  .editor-panel { width: min(760px, 100%); max-height: 100%; display: flex; flex-direction: column; padding: 14px; overflow: hidden; }
+  .editor-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .editor-head h2 { font-weight: 900; font-size: clamp(13px, 2.2vmin, 18px); letter-spacing: 0.35em; color: var(--aero-magenta); text-shadow: 0 0 16px rgba(255,62,160,0.55); }
+  .editor-head .seg { flex: 1; max-width: 460px; }
+  .editor-body { display: flex; gap: 14px; overflow-y: auto; flex: 1; min-height: 0; flex-wrap: wrap; justify-content: center; }
+  .editor-canvas-wrap { position: relative; flex: 0 1 320px; aspect-ratio: 1; max-width: 100%; }
+  #editorCanvas { width: 100%; height: 100%; image-rendering: pixelated; border-radius: 6px; border: 1px solid rgba(255,255,255,0.25); touch-action: none; cursor: crosshair; display: block; }
+  .editor-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; font-size: 11px; letter-spacing: 0.3em; color: rgba(255,255,255,0.5); text-align: center; }
+  .editor-empty small { font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em; margin-top: 6px; }
+  .editor-side { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .seed-row { display: flex; gap: 6px; }
+  .seed-row input, .share textarea {
+    flex: 1; min-width: 0; padding: 7px 8px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    background: rgba(0,20,40,0.6); border: 1px solid rgba(255,255,255,0.25); color: white;
+  }
+  .share textarea { width: 100%; margin: 6px 0; resize: vertical; font-size: 9px; }
+  .ed-note { font-family: 'JetBrains Mono', monospace; font-size: 8px; color: rgba(255,255,255,0.5); margin-top: 4px; text-align: center; }
+  .ed-group .ed-note { text-align: left; }
+  .tool-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .swatch { aspect-ratio: 1; padding: 0; border-radius: 4px; }
+  .swatch.clear { background: repeating-conic-gradient(#13283d 0% 25%, #2a4560 0% 50%) 50% / 8px 8px; }
+  .swatch.active { outline: 2px solid white; outline-offset: 1px; }
+  .color-edit { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 8px; letter-spacing: 0.2em; color: rgba(255,255,255,0.6); }
+  .color-edit input { width: 40px; height: 24px; border: none; background: none; padding: 0; }
+  .ed-previews { display: flex; gap: 12px; }
+  .ed-previews canvas { width: 72px; height: 72px; image-rendering: pixelated; border-radius: 6px; background: rgba(0,20,40,0.5); }
+  @media (max-width: 520px) {
+    .char-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bay-cols { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -712,11 +854,12 @@
     <div class="stat-pill glass">FPS<span class="v" id="fpsText">--</span></div>
   </div>
 
-  <div class="hud-legend">WASD MOVE · SPACE / CLICK FIRE · G DEBUG · R RESET</div>
+  <div class="hud-legend">WASD MOVE · SPACE / CLICK FIRE · Q RELOAD · E / WHEEL SWAP GUN · G DEBUG · R RESET</div>
 </div>
 
 <div class="joy" id="joy"><div class="joy-base"></div><div class="joy-stick" id="joyStick"></div></div>
 <button class="fire-btn" id="fireBtn">FIRE</button>
+<button class="swap-btn" id="swapBtn">SWAP</button>
 <div class="hint" id="hint">DRAG TO MOVE · HOLD FIRE</div>
 
 <div class="hit-flash" id="hitFlash"></div>
@@ -748,8 +891,10 @@
   </div>
 
   <div class="shop-scroll">
-    <div class="shop-section-title">// WEAPONS</div>
+    <div class="shop-section-title">// YOUR GUNS <span class="hint-txt">carry up to two · E, mouse wheel or SWAP to switch</span></div>
     <div class="shop-grid" id="weaponGrid"></div>
+    <div class="shop-section-title">// GUN MARKET <span class="hint-txt">buy a second gun or replace one you carry</span></div>
+    <div class="shop-grid" id="gunMarketGrid"></div>
     <div class="shop-section-title">// AUGMENTS</div>
     <div class="shop-grid" id="upgradeGrid"></div>
     <div class="shop-section-title">// CONSUMABLES</div>
@@ -801,6 +946,106 @@
   </div>
 </div>
 
+<!-- Loadout bay: quick start, character sprites, gun builder -->
+<div class="bay-overlay" id="bayOverlay">
+  <div class="shop-header">
+    <h2>LOADOUT BAY</h2>
+    <div class="shop-credits glass" id="baySub">NEXT // M01</div>
+  </div>
+  <div class="shop-scroll">
+    <section class="bay-card glass">
+      <div class="bay-title-row">
+        <div class="shop-section-title">// QUICK START <span class="hint-txt">pick a kit and deploy, or tweak everything below</span></div>
+        <button class="mini-btn accent" id="randomAllBtn" title="Random gun, tuning, chassis and sprites">RANDOM EVERYTHING</button>
+      </div>
+      <div class="preset-row" id="presetRow"></div>
+      <div class="ed-note" id="presetNote" style="text-align:left">Starting kits are picked before mission 1. Buy or replace guns in the black market; tune them here.</div>
+    </section>
+    <div class="bay-cols">
+      <section class="bay-card glass">
+        <div class="shop-section-title">// CHARACTERS</div>
+        <div class="char-row" id="charRow"></div>
+        <div class="bay-field"><span class="bay-label">CHASSIS</span><div class="seg" id="chassisSeg"></div></div>
+        <div class="bay-field"><span class="bay-label">SQUAD</span><div class="seg" id="squadSeg"></div></div>
+      </section>
+      <section class="bay-card glass">
+        <div class="shop-section-title" id="gunTitle">// STARTING GUN</div>
+        <div class="seg gun-slot-tabs" id="gunSlotTabs"></div>
+        <div class="core-grid" id="coreGrid"></div>
+        <div class="core-detail" id="coreDetail"></div>
+        <div class="gun-stats" id="gunStats"></div>
+        <details class="fine-tune">
+          <summary>FINE TUNE <span class="hint-txt">every gain has a cost</span></summary>
+          <div id="tuneSliders"></div>
+          <button class="mini-btn" id="resetTuneBtn">RESET TO STOCK</button>
+        </details>
+      </section>
+    </div>
+  </div>
+  <div class="shop-footer">
+    <button class="mini-btn back-btn" id="bayBackBtn">BACK TO MARKET</button>
+    <button class="deploy-btn" id="bayDeployBtn">DEPLOY</button>
+  </div>
+</div>
+
+<!-- Pixel sprite editor -->
+<div class="editor-overlay" id="editorOverlay">
+  <div class="editor-panel glass">
+    <div class="editor-head">
+      <h2>SPRITE EDITOR</h2>
+      <div class="seg" id="editorTabs"></div>
+    </div>
+    <div class="editor-body">
+      <div class="editor-canvas-wrap">
+        <canvas id="editorCanvas" width="320" height="320"></canvas>
+        <div class="editor-empty" id="editorEmptyHint">DEFAULT LOOK<br><small>Draw here, or press GENERATE</small></div>
+      </div>
+      <div class="editor-side">
+        <div class="ed-group">
+          <div class="bay-label">SEED</div>
+          <div class="seed-row">
+            <input id="seedInput" maxlength="32" placeholder="any word or number" autocomplete="off" spellcheck="false">
+            <button class="mini-btn accent" id="seedGenBtn">GENERATE</button>
+            <button class="mini-btn" id="seedRandBtn">RANDOM</button>
+          </div>
+          <div class="ed-note" id="editorSeedLabel"></div>
+        </div>
+        <div class="ed-group">
+          <div class="bay-label">TOOLS <span class="hint-txt">right-click erases</span></div>
+          <div class="tool-row" id="toolRow"></div>
+        </div>
+        <div class="ed-group">
+          <div class="bay-label">PALETTE</div>
+          <div class="palette" id="paletteRow"></div>
+          <label class="color-edit">EDIT COLOUR <input type="color" id="colorInput"></label>
+        </div>
+        <div class="ed-group ed-previews">
+          <div><canvas id="editorPreview" width="72" height="72"></canvas><div class="ed-note">SPRITE</div></div>
+          <div><canvas id="editorPreviewGame" width="72" height="72"></canvas><div class="ed-note">IN GAME</div></div>
+        </div>
+        <div class="tool-row">
+          <button class="mini-btn" id="undoBtn">UNDO</button>
+          <button class="mini-btn" id="clearBtn">CLEAR</button>
+          <button class="mini-btn" id="defaultBtn" title="Go back to the original vector look">USE DEFAULT</button>
+        </div>
+        <details class="share">
+          <summary>SHARE CODE</summary>
+          <textarea id="shareCode" rows="3" spellcheck="false" placeholder="Paste a sprite code here"></textarea>
+          <div class="tool-row">
+            <button class="mini-btn" id="copyCodeBtn">COPY CODE</button>
+            <button class="mini-btn" id="loadCodeBtn">LOAD CODE</button>
+          </div>
+          <div class="ed-note" id="shareMsg"></div>
+        </details>
+      </div>
+    </div>
+    <div class="shop-footer">
+      <button class="mini-btn back-btn" id="editorCancelBtn">CANCEL</button>
+      <button class="deploy-btn" id="editorSaveBtn">SAVE SPRITES</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.0/pixi.min.js"></script>
 <script>
 'use strict';
@@ -817,38 +1062,162 @@ const TILE = 24;
 const GRID_W = 100, GRID_H = 70;
 const WORLD_W = GRID_W * TILE, WORLD_H = GRID_H * TILE;
 
-// Weapons — pure data
-const WEAPONS = {
+// ========================================================
+// GUN BUILDER — cores (projectile types), tuning, chassis
+// ========================================================
+// A gun is one CORE (what it fires) plus three TUNING sliders. Every core is a
+// different trade: high burst vs sustained damage, range vs spread, splash vs
+// single target. Tuning sliders bend the numbers but each step costs something
+// so no setting is strictly better than another.
+//
+// Core fields:
+//   dmg        damage per projectile (before falloff / upgrades)
+//   interval   seconds between trigger pulls
+//   speed      projectile speed (px/s)       life   projectile lifetime (s)
+//   pellets    projectiles per pull          spread total cone (radians)
+//   mag        shots per magazine            reload seconds to reload
+//   hitR       projectile hit radius
+//   pierce     extra enemies a round passes through
+//   bounces    wall ricochets before the round dies
+//   splash     explosion radius (0 = none)   splashDmg peak explosion damage
+//   falloff    [startPx, endPx, minMult] — damage fades with distance travelled
+const GUN_CORES = {
   pistol: {
-    id: 'pistol', name: 'PROTOTYPE', icon: 'P',
-    desc: 'Standard energy pistol. Reliable, no frills.',
-    fireRate: 0.13, bulletSpeed: 720, dmg: 12, spread: 0,
-    pellets: 1, color: 0xc4f1ff, iconColor: '#c4f1ff',
-    cost: 0,
+    id: 'pistol', cost: 250, name: 'PROTOTYPE', icon: 'P', kind: 'bolt',
+    desc: 'Energy bolts. Accurate, deep mag, nothing fancy.',
+    pros: 'ACCURATE · BIG MAG', cons: 'NO SPECIAL',
+    dmg: 13, interval: 0.13, speed: 720, life: 1.1, pellets: 1, spread: 0.03,
+    mag: 24, reload: 0.9, hitR: 3, color: 0xc4f1ff, iconColor: '#c4f1ff',
   },
   smg: {
-    id: 'smg', name: 'AERO-9', icon: 'A9',
-    desc: 'Rapid fire. Lower damage, wider spread.',
-    fireRate: 0.07, bulletSpeed: 800, dmg: 7, spread: 0.14,
-    pellets: 1, color: 0x88f7c7, iconColor: '#88f7c7',
-    cost: 600,
+    id: 'smg', cost: 600, name: 'AERO-9', icon: 'A9', kind: 'needle',
+    desc: 'Needle spray. Shreds up close, wanders at range.',
+    pros: 'HIGHEST FIRE RATE', cons: 'WIDE SPREAD · LONG RELOAD',
+    dmg: 7, interval: 0.07, speed: 820, life: 0.9, pellets: 1, spread: 0.16,
+    mag: 40, reload: 1.4, hitR: 3, color: 0x88f7c7, iconColor: '#88f7c7',
   },
   shotgun: {
-    id: 'shotgun', name: 'SCATTER', icon: 'SC',
-    desc: 'Six pellets. Devastating up close.',
-    fireRate: 0.45, bulletSpeed: 600, dmg: 7, spread: 0.42,
-    pellets: 6, color: 0xff8ec8, iconColor: '#ff8ec8',
-    cost: 750,
+    id: 'shotgun', cost: 750, name: 'SCATTER', icon: 'SC', kind: 'pellet',
+    desc: 'Six pellets per shell. Each pellet weakens the farther it flies.',
+    pros: 'HUGE CLOSE BURST', cons: 'DAMAGE FALLS OFF · SHORT RANGE',
+    dmg: 9, interval: 0.5, speed: 640, life: 0.55, pellets: 6, spread: 0.46,
+    mag: 6, reload: 1.5, hitR: 3, falloff: [70, 320, 0.25],
+    color: 0xff8ec8, iconColor: '#ff8ec8',
   },
   plasma: {
-    id: 'plasma', name: 'ION LANCE', icon: 'IL',
-    desc: 'Heavy plasma bolt. Slow but punishing.',
-    fireRate: 0.55, bulletSpeed: 540, dmg: 42, spread: 0,
-    pellets: 1, color: 0xffd84d, iconColor: '#ffd84d',
-    cost: 1200,
+    id: 'plasma', cost: 1200, name: 'ION LANCE', icon: 'IL', kind: 'plasma',
+    desc: 'Fat plasma bolt with a wide hitbox. Slow but punishing.',
+    pros: 'BIG HITS · FORGIVING HITBOX', cons: 'SLOW SHOTS · SMALL MAG',
+    dmg: 44, interval: 0.55, speed: 540, life: 1.4, pellets: 1, spread: 0,
+    mag: 8, reload: 1.6, hitR: 7, color: 0xffd84d, iconColor: '#ffd84d',
+  },
+  rocket: {
+    id: 'rocket', cost: 1400, name: 'HORNET', icon: 'HR', kind: 'rocket',
+    desc: 'Micro-rockets that explode on impact. Hurts you too if you are close.',
+    pros: 'SPLASH HITS GROUPS', cons: 'SLOW RELOAD · SELF-DAMAGE',
+    dmg: 26, interval: 0.85, speed: 400, life: 1.8, pellets: 1, spread: 0.02,
+    mag: 3, reload: 2.4, hitR: 5, splash: 78, splashDmg: 52,
+    color: 0xff8a3c, iconColor: '#ff8a3c',
+  },
+  rail: {
+    id: 'rail', cost: 1600, name: 'RAILSPIKE', icon: 'RS', kind: 'rail',
+    desc: 'Hypersonic spike that punches through up to four targets.',
+    pros: 'PIERCES · INSTANT TRAVEL', cons: 'SLOW FIRE · NO SPREAD',
+    dmg: 36, interval: 0.72, speed: 1700, life: 0.5, pellets: 1, spread: 0,
+    mag: 5, reload: 1.8, hitR: 3, pierce: 4, color: 0xb48cff, iconColor: '#b48cff',
+  },
+  disc: {
+    id: 'disc', cost: 900, name: 'RICOCHET', icon: 'RC', kind: 'disc',
+    desc: 'Spinning discs that bounce off walls. Clear rooms from cover.',
+    pros: 'BOUNCES 3× · HITS AROUND CORNERS', cons: 'SLOW DISCS · LOW DAMAGE',
+    dmg: 15, interval: 0.24, speed: 470, life: 2.2, pellets: 1, spread: 0.04,
+    mag: 12, reload: 1.2, hitR: 5, bounces: 3, color: 0x5fc8e8, iconColor: '#5fc8e8',
   },
 };
-const WEAPON_ORDER = ['pistol', 'smg', 'shotgun', 'plasma'];
+const GUN_CORE_ORDER = ['pistol', 'smg', 'shotgun', 'plasma', 'rocket', 'rail', 'disc'];
+
+// Tuning sliders run from -2 to +2. Each describes what the low and high ends
+// buy you and what they cost.
+const GUN_TUNING = {
+  caliber:  { id: 'caliber',  name: 'CALIBER',  lo: 'LIGHT',   hi: 'HEAVY',
+              desc: 'Heavy: more damage per round, slower fire. Light: the reverse.' },
+  barrel:   { id: 'barrel',   name: 'BARREL',   lo: 'SHORT',   hi: 'LONG',
+              desc: 'Long: tighter spread, faster rounds, more range, slower fire. Short: the reverse.' },
+  magazine: { id: 'magazine', name: 'MAGAZINE', lo: 'COMPACT', hi: 'EXTENDED',
+              desc: 'Extended: more rounds, slower reload, heavier to carry. Compact: the reverse.' },
+};
+const GUN_TUNING_ORDER = ['caliber', 'barrel', 'magazine'];
+
+const CHASSIS = {
+  light:    { id: 'light',    name: 'LIGHT',    desc: '+15% speed, -20 HP', hp: -20, speed: 0.15 },
+  standard: { id: 'standard', name: 'STANDARD', desc: 'Balanced frame',     hp: 0,   speed: 0 },
+  heavy:    { id: 'heavy',    name: 'HEAVY',    desc: '+35 HP, -12% speed', hp: 35,  speed: -0.12 },
+};
+const CHASSIS_ORDER = ['light', 'standard', 'heavy'];
+
+// One-tap loadouts for the quick path.
+const LOADOUT_PRESETS = [
+  { id: 'standard',   name: 'STANDARD ISSUE', core: 'pistol',  tuning: { caliber: 0,  barrel: 0,  magazine: 0 },  chassis: 'standard' },
+  { id: 'runngun',    name: 'RUN & GUN',      core: 'smg',     tuning: { caliber: -1, barrel: -1, magazine: 1 },  chassis: 'light' },
+  { id: 'breacher',   name: 'BREACHER',       core: 'shotgun', tuning: { caliber: 0,  barrel: -1, magazine: 0 },  chassis: 'heavy' },
+  { id: 'demolition', name: 'DEMOLITION',     core: 'rocket',  tuning: { caliber: 1,  barrel: 0,  magazine: -1 }, chassis: 'heavy' },
+  { id: 'marksman',   name: 'MARKSMAN',       core: 'rail',    tuning: { caliber: 1,  barrel: 2,  magazine: 0 },  chassis: 'light' },
+  { id: 'trickshot',  name: 'TRICKSHOT',      core: 'disc',    tuning: { caliber: 0,  barrel: 1,  magazine: 1 },  chassis: 'standard' },
+  { id: 'lancer',     name: 'LANCER',         core: 'plasma',  tuning: { caliber: 0,  barrel: 1,  magazine: 0 },  chassis: 'standard' },
+];
+
+// Turns a core + tuning into the final numbers the game uses. Pure function so
+// the loadout screen can preview stats without touching the player.
+function computeGunStats(gunCfg) {
+  const core = GUN_CORES[gunCfg.core] || GUN_CORES.pistol;
+  const t = gunCfg.tuning || {};
+  const cal = clampInt(t.caliber, -2, 2), bar = clampInt(t.barrel, -2, 2), mag = clampInt(t.magazine, -2, 2);
+  const g = {
+    ...core,
+    dmg:      core.dmg * (1 + 0.22 * cal),
+    interval: core.interval * (1 + 0.20 * cal) * (1 + 0.08 * bar),
+    speed:    core.speed * (1 - 0.05 * cal) * (1 + 0.12 * bar),
+    life:     core.life * (1 + 0.15 * bar),
+    spread:   Math.max(0, core.spread * (1 - 0.25 * bar)),
+    mag:      Math.max(1, Math.round(core.mag * (1 + 0.35 * mag))),
+    reload:   core.reload * (1 + 0.30 * mag),
+    moveMult: 1 - 0.03 * mag,
+    splashDmg: (core.splashDmg || 0) * (1 + 0.22 * cal),
+    pierce: core.pierce || 0, bounces: core.bounces || 0, splash: core.splash || 0,
+    falloff: core.falloff || null,
+  };
+  // Derived numbers for the loadout screen.
+  const perPull = g.dmg * g.pellets + (g.splash ? g.splashDmg * 0.6 : 0);
+  g.burstDps = perPull / g.interval;
+  g.sustainDps = (perPull * g.mag) / (g.mag * g.interval + g.reload);
+  g.range = g.speed * g.life;
+  return g;
+}
+function clampInt(v, lo, hi) { v = Math.round(Number(v) || 0); return Math.max(lo, Math.min(hi, v)); }
+
+// ========================================================
+// SETUP (persisted in localStorage when available)
+// ========================================================
+const SETUP_KEY = 'cyberdawgs.setup.v1';
+const setup = {
+  gun: { core: 'pistol', tuning: { caliber: 0, barrel: 0, magazine: 0 } },
+  chassis: 'standard',
+  squadSize: 1,
+};
+function loadSetup() {
+  try {
+    const raw = localStorage.getItem(SETUP_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s.gun && GUN_CORES[s.gun.core]) setup.gun.core = s.gun.core;
+    if (s.gun && s.gun.tuning) for (const k of GUN_TUNING_ORDER) setup.gun.tuning[k] = clampInt(s.gun.tuning[k], -2, 2);
+    if (CHASSIS[s.chassis]) setup.chassis = s.chassis;
+    if (s.squadSize !== undefined) setup.squadSize = clampInt(s.squadSize, 0, 2);
+  } catch (e) { /* storage blocked or corrupt — keep defaults */ }
+}
+function saveSetup() {
+  try { localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); } catch (e) { /* ignore */ }
+}
 
 // Upgrade tracks — each can be bought up to maxLevel times.
 // Cost scales: cost = baseCost * (level + 1)
@@ -945,7 +1314,10 @@ const stageTargetGfx   = new PIXI.Graphics();
 const stagePlayerGfx   = new PIXI.Graphics();
 const stageBulletGfx   = new PIXI.Graphics();
 const stageParticleGfx = new PIXI.Graphics();
-stageRoot.addChild(stageBuildingGfx, stageTargetGfx, stagePlayerGfx, stageBulletGfx, stageParticleGfx);
+const stagePlayerSprite = new PIXI.Sprite(PIXI.Texture.EMPTY);
+stagePlayerSprite.anchor.set(0.5);
+stagePlayerSprite.visible = false;
+stageRoot.addChild(stageBuildingGfx, stageTargetGfx, stagePlayerGfx, stagePlayerSprite, stageBulletGfx, stageParticleGfx);
 
 // ========================================================
 // PERSISTENT GAME STATE (across missions)
@@ -953,8 +1325,10 @@ stageRoot.addChild(stageBuildingGfx, stageTargetGfx, stagePlayerGfx, stageBullet
 
 const loadout = {
   credits: 0,
-  weapon: 'pistol',
-  ownedWeapons: { pistol: true },
+  // Guns carried this run: slot 0 is the starting gun, slot 1 is bought in
+  // the black market. Each is { core, tuning }.
+  guns: [{ core: 'pistol', tuning: { caliber: 0, barrel: 0, magazine: 0 } }],
+  activeGun: 0,
   upgrades: { hp: 0, dmg: 0, speed: 0, fireRate: 0 },
 };
 let missionNum = 1;
@@ -1010,6 +1384,268 @@ function mulberry32(seed) {
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
+}
+
+// ========================================================
+// PIXEL SPRITES — data, seeded generator, textures
+// ========================================================
+// A sprite is 16×16 palette-indexed pixels:
+//   { seed, palette: ['#rrggbb' × 16], data: 256 hex chars (one per pixel) }
+// Palette index 0 is always transparent. A slot with no sprite (null) falls
+// back to the original vector look.
+const SPRITE_SIZE = 16;
+const SPRITE_SLOTS = {
+  player: { id: 'player', name: 'PLAYER',    role: 'YOU',    template: 'humanoid', scale: 2 },
+  ally:   { id: 'ally',   name: 'SQUADMATE', role: 'FRIEND', template: 'humanoid', scale: 2 },
+  drone:  { id: 'drone',  name: 'DRONE',     role: 'ENEMY',  template: 'drone',    scale: 2 },
+  turret: { id: 'turret', name: 'TURRET',    role: 'ENEMY',  template: 'turret',   scale: 2.5 },
+};
+const SPRITE_SLOT_ORDER = ['player', 'ally', 'drone', 'turret'];
+const SPRITES_KEY = 'cyberdawgs.sprites.v1';
+const spriteStore = { player: null, ally: null, drone: null, turret: null };
+
+// Half-templates (left 8 columns, mirrored to 16). Cell codes:
+//   . empty   1 maybe body (seeded)   2 body   3 accent (visor / eye)
+// Rows are grouped into colour zones: A (top), B (middle), C (bottom).
+const SPRITE_TEMPLATES = {
+  humanoid: { zones: [7, 12], rows: [
+    '........',
+    '.....111',
+    '....1222',
+    '...12222',
+    '...12233',
+    '...12222',
+    '....1122',
+    '..111222',
+    '.1122222',
+    '.122.222',
+    '.12..122',
+    '.11..122',
+    '....1222',
+    '....122.',
+    '....122.',
+    '...1111.',
+  ]},
+  drone: { zones: [6, 11], rows: [
+    '........',
+    '........',
+    '......11',
+    '....1122',
+    '...12222',
+    '..122222',
+    '..122233',
+    '.1222233',
+    '.1222222',
+    '.1222222',
+    '..122222',
+    '..112222',
+    '...1.122',
+    '...1..12',
+    '........',
+    '........',
+  ]},
+  turret: { zones: [4, 11], rows: [
+    '........',
+    '.......2',
+    '.......2',
+    '.....122',
+    '...11222',
+    '..122222',
+    '..122233',
+    '.1222233',
+    '.1222222',
+    '.1222222',
+    '..122222',
+    '.1112222',
+    '.1222222',
+    '.1222222',
+    '.1111111',
+    '........',
+  ]},
+};
+
+// Seed text -> 32-bit int (FNV-1a), so any word or number works as a seed.
+function hashSeed(str) {
+  let h = 0x811c9dc5;
+  const s = String(str);
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+function randomSeedText() {
+  const words = ['DAWG', 'NEON', 'AERO', 'BYTE', 'GLITCH', 'VOLT', 'CHROME', 'PIXEL', 'RONIN', 'ECHO', 'NOVA', 'HEX'];
+  return words[Math.floor(Math.random() * words.length)] + '-' + String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+}
+function hslHex(h, s, l) {
+  h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const hx = x => Math.round(x * 255).toString(16).padStart(2, '0');
+  return '#' + hx(f(0)) + hx(f(8)) + hx(f(4));
+}
+
+// Seeded generator. Same slot + same seed always gives the same sprite.
+function generateSprite(slotId, seedText) {
+  const slot = SPRITE_SLOTS[slotId];
+  const tpl = SPRITE_TEMPLATES[slot.template];
+  const rng = mulberry32(hashSeed(slotId + ':' + seedText));
+  const N = SPRITE_SIZE;
+
+  // Palette: three shaded zone colours + accent + neutrals.
+  const enemy = slot.role === 'ENEMY';
+  const baseHue = enemy ? 290 + rng() * 90 : rng() * 360;
+  const hues = [baseHue, baseHue + (rng() < 0.5 ? 0 : 20 + rng() * 60), baseHue + (rng() < 0.5 ? 180 : -40 + rng() * 80)];
+  const sat = 45 + rng() * 40;
+  const palette = ['#000000', '#0a0f1e'];
+  for (let z = 0; z < 3; z++) {
+    const l = 38 + rng() * 22 - z * 6;
+    palette.push(hslHex(hues[z], sat, l - 16), hslHex(hues[z], sat, l), hslHex(hues[z], sat - 10, l + 18));
+  }
+  const accentHue = enemy ? 40 + rng() * 30 : baseHue + 150 + rng() * 60;
+  palette.push(hslHex(accentHue, 95, 58), hslHex(accentHue, 100, 82), '#ffffff', '#c8b49a', '#2a3346');
+
+  // Shape: template cells, '1' resolved by the seed, mirrored left/right.
+  const shape = new Array(N * N).fill(0); // 0 empty, 2 body, 3 accent
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N / 2; x++) {
+      const c = tpl.rows[y][x];
+      let v = 0;
+      if (c === '2') v = 2;
+      else if (c === '3') v = 3;
+      else if (c === '1') v = rng() < 0.55 ? 2 : 0;
+      shape[y * N + x] = v;
+      shape[y * N + (N - 1 - x)] = v;
+    }
+  }
+  // Optional accent stripe across the middle zone.
+  if (rng() < 0.55) {
+    const sy = tpl.zones[0] + 1 + Math.floor(rng() * Math.max(1, tpl.zones[1] - tpl.zones[0] - 2));
+    for (let x = 0; x < N; x++) if (shape[sy * N + x] === 2) shape[sy * N + x] = 3;
+  }
+
+  const px = new Array(N * N).fill(0);
+  const filled = (x, y) => x >= 0 && y >= 0 && x < N && y < N && shape[y * N + x] !== 0;
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const v = shape[y * N + x];
+      if (v === 0) {
+        if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) px[y * N + x] = 1;
+        continue;
+      }
+      if (v === 3) { px[y * N + x] = filled(x, y - 1) ? 11 : 12; continue; }
+      const zone = y < tpl.zones[0] ? 0 : y < tpl.zones[1] ? 1 : 2;
+      let shade = 1;                       // base
+      if (!filled(x, y - 1)) shade = 2;    // lit from above
+      else if (!filled(x, y + 1)) shade = 0;
+      px[y * N + x] = 2 + zone * 3 + shade;
+    }
+  }
+  return { seed: String(seedText), palette, data: px.map(i => i.toString(16)).join('') };
+}
+
+function cloneSprite(s) { return s ? { seed: s.seed, edited: !!s.edited, palette: s.palette.slice(), data: s.data } : null; }
+function isValidSprite(s) {
+  return s && Array.isArray(s.palette) && s.palette.length === 16 &&
+    s.palette.every(c => /^#[0-9a-f]{6}$/i.test(c)) &&
+    typeof s.data === 'string' && /^[0-9a-f]{256}$/i.test(s.data);
+}
+
+function loadSprites() {
+  try {
+    const raw = localStorage.getItem(SPRITES_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    for (const id of SPRITE_SLOT_ORDER) spriteStore[id] = isValidSprite(s[id]) ? s[id] : null;
+  } catch (e) { /* keep defaults */ }
+}
+function saveSprites() {
+  try { localStorage.setItem(SPRITES_KEY, JSON.stringify(spriteStore)); } catch (e) { /* ignore */ }
+}
+
+// Paints a sprite into any 2D canvas context at integer scale.
+function paintSprite(ctx, sprite, ox, oy, scale) {
+  if (!sprite) return;
+  for (let i = 0; i < SPRITE_SIZE * SPRITE_SIZE; i++) {
+    const c = parseInt(sprite.data[i], 16);
+    if (c === 0) continue;
+    ctx.fillStyle = sprite.palette[c];
+    ctx.fillRect(ox + (i % SPRITE_SIZE) * scale, oy + Math.floor(i / SPRITE_SIZE) * scale, scale, scale);
+  }
+}
+
+// Pixi textures, one per slot, rebuilt whenever a sprite changes.
+const spriteTextures = { player: null, ally: null, drone: null, turret: null };
+function rebuildSpriteTexture(slotId) {
+  const old = spriteTextures[slotId];
+  spriteTextures[slotId] = null;
+  const sprite = spriteStore[slotId];
+  if (sprite) {
+    const cv = document.createElement('canvas');
+    cv.width = SPRITE_SIZE; cv.height = SPRITE_SIZE;
+    paintSprite(cv.getContext('2d'), sprite, 0, 0, 1);
+    spriteTextures[slotId] = PIXI.Texture.from(cv, { scaleMode: PIXI.SCALE_MODES.NEAREST });
+  }
+  if (old) old.destroy(true);
+  updateCharSpritePreviews(slotId);
+}
+function rebuildAllSpriteTextures() { for (const id of SPRITE_SLOT_ORDER) rebuildSpriteTexture(id); }
+
+// Per-frame sprite pool: hands out PIXI.Sprites and hides the leftovers, so
+// render() can stay immediate-mode like the rest of the game.
+class SpritePool {
+  constructor(layer) { this.layer = layer; this.items = []; this.used = 0; }
+  begin() { this.used = 0; }
+  get(tex) {
+    let s = this.items[this.used];
+    if (!s) { s = new PIXI.Sprite(tex); s.anchor.set(0.5); this.layer.addChild(s); this.items.push(s); }
+    s.texture = tex; s.visible = true; s.tint = 0xffffff; s.alpha = 1; s.rotation = 0;
+    this.used++;
+    return s;
+  }
+  end() { for (let i = this.used; i < this.items.length; i++) this.items[i].visible = false; }
+}
+
+// Places a character sprite for slotId at (x, y). Returns false if the slot
+// has no custom sprite so the caller can draw the vector fallback instead.
+function placeCharSprite(pool, slotId, x, y, facing, opts = {}) {
+  const tex = spriteTextures[slotId];
+  if (!tex) return false;
+  const s = pool.get(tex);
+  const sc = SPRITE_SLOTS[slotId].scale;
+  const flip = opts.noFlip ? 1 : (Math.cos(facing) < -0.05 ? -1 : 1);
+  s.scale.set(sc * flip, sc);
+  s.position.set(x, y + (opts.bob || 0));
+  if (opts.tint !== undefined) s.tint = opts.tint;
+  if (opts.alpha !== undefined) s.alpha = opts.alpha;
+  if (opts.rotation) s.rotation = opts.rotation;
+  return true;
+}
+
+// Character preview canvases (loadout screen) register here so they refresh
+// when a sprite changes.
+const charPreviewCanvases = [];
+function updateCharSpritePreviews(slotId) {
+  for (const p of charPreviewCanvases) if (!slotId || p.slot === slotId) drawSlotPreview(p.canvas, p.slot);
+}
+// Draws a slot's sprite, or a stand-in of the vector look if it has none.
+function drawSlotPreview(canvas, slotId) {
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const sprite = spriteStore[slotId];
+  const sc = Math.floor(Math.min(canvas.width, canvas.height) / SPRITE_SIZE);
+  const ox = Math.floor((canvas.width - SPRITE_SIZE * sc) / 2), oy = Math.floor((canvas.height - SPRITE_SIZE * sc) / 2);
+  if (sprite) { paintSprite(ctx, sprite, ox, oy, sc); return; }
+  const cx = canvas.width / 2, cy = canvas.height / 2, r = canvas.width * 0.26;
+  const body = { player: '#5fc8e8', ally: '#88f7c7', drone: '#6a1846', turret: '#6a1846' }[slotId];
+  const rim = slotId === 'drone' || slotId === 'turret' ? '#ff8ec8' : '#ffffff';
+  ctx.fillStyle = body; ctx.strokeStyle = rim; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = slotId === 'drone' || slotId === 'turret' ? '#ff3ea0' : 'rgba(255,255,255,0.7)';
+  ctx.beginPath(); ctx.arc(cx - (slotId === 'drone' || slotId === 'turret' ? 0 : r * 0.35), cy - (slotId === 'drone' || slotId === 'turret' ? 0 : r * 0.4), r * 0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.font = '700 9px Orbitron, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('DEFAULT', cx, canvas.height - 4);
 }
 
 // ========================================================
@@ -1525,42 +2161,86 @@ const player = {
   hp: 100, maxHp: 100, facing: 0,
   fireCooldown: 0,
   invuln: 0, alive: true, viewRange: 520,
+  gun: null, ammo: 0, reloadT: 0, moving: false,
 };
 
 function applyLoadout() {
-  player.maxHp = 100 + loadout.upgrades.hp * 25;
-  player.speed = player.baseSpeed * (1 + loadout.upgrades.speed * 0.10);
+  const ch = CHASSIS[setup.chassis] || CHASSIS.standard;
+  player.guns = loadout.guns.map(cfg => { const g = computeGunStats(cfg); g.ammo = g.mag; return g; });
+  player.gun = null;
+  equipGun(Math.min(loadout.activeGun, player.guns.length - 1), true);
+  player.maxHp = 100 + loadout.upgrades.hp * 25 + ch.hp;
   player.dmgMult = 1 + loadout.upgrades.dmg * 0.15;
+  if (player.hp > player.maxHp) player.hp = player.maxHp;
+  document.body.classList.toggle('two-guns', player.guns.length > 1);
+}
+
+// Makes guns[idx] the active gun. Each gun keeps its own ammo; switching
+// cancels a reload in progress and costs a short delay before firing.
+function equipGun(idx, instant) {
+  if (player.gun && player.guns.includes(player.gun)) player.gun.ammo = player.ammo;
+  const ch = CHASSIS[setup.chassis] || CHASSIS.standard;
+  player.gunIdx = idx; loadout.activeGun = idx;
+  player.gun = player.guns[idx];
+  player.ammo = player.gun.ammo;
+  player.reloadT = 0;
+  player.speed = player.baseSpeed * (1 + loadout.upgrades.speed * 0.10) * (1 + ch.speed) * player.gun.moveMult;
   // Fire rate is the cooldown — lower is faster
-  const w = WEAPONS[loadout.weapon];
-  player.fireRate = w.fireRate * (1 - loadout.upgrades.fireRate * 0.10);
-  player.bulletSpeed = w.bulletSpeed;
+  player.fireRate = player.gun.interval * (1 - loadout.upgrades.fireRate * 0.10);
+  player.bulletSpeed = player.gun.speed;
+  if (!instant) {
+    player.fireCooldown = Math.max(player.fireCooldown, 0.25);
+    particles.push({ x: player.x, y: player.y, vx: 0, vy: 0, life: 0.18, max: 0.18, r: player.r * 0.9, color: player.gun.color });
+  }
+}
+let lastSwitchAt = 0;
+function switchGun(idx) {
+  if (gameState !== 'playing' || currentStage !== 'topdown' || !player.alive) return;
+  if (!player.guns || player.guns.length < 2) return;
+  if (idx === undefined) idx = 1 - player.gunIdx;
+  if (idx === player.gunIdx || !player.guns[idx]) return;
+  const now = performance.now();
+  if (now - lastSwitchAt < 150) return;
+  lastSwitchAt = now;
+  equipGun(idx, false);
+}
+
+function startReload() {
+  if (player.reloadT > 0 || player.ammo >= player.gun.mag) return;
+  player.reloadT = player.gun.reload;
 }
 
 const playerGfx = new PIXI.Graphics(); worldLayer.addChild(playerGfx);
 const playerDimGfx = new PIXI.Graphics(); dimLayer.addChild(playerDimGfx);
 
-function drawPlayer(g, glow) {
+// Draws the player's glow and, without a custom sprite, the vector body and
+// barrel. With a sprite, the barrel is drawn on top of it by drawBarrel().
+function drawPlayer(g, glow, hasSprite) {
   g.clear();
-  const w = WEAPONS[loadout.weapon];
+  const color = player.gun.color;
   if (glow) {
     g.beginFill(0xc4f1ff, 0.18); g.drawCircle(0, 0, player.r + 14); g.endFill();
     g.beginFill(0xc4f1ff, 0.28); g.drawCircle(0, 0, player.r + 8); g.endFill();
   }
+  if (hasSprite) return;
   g.lineStyle(1.5, 0xffffff, 0.9);
   g.beginFill(0x5fc8e8, 1); g.drawCircle(0, 0, player.r); g.endFill();
   g.beginFill(0xffffff, 0.7); g.drawCircle(-player.r * 0.35, -player.r * 0.4, player.r * 0.4); g.endFill();
   g.beginFill(0xffffff, 0.35); g.drawCircle(-player.r * 0.55, -player.r * 0.55, player.r * 0.18); g.endFill();
-  // Barrel — colored to match weapon
-  g.lineStyle(3, w.color, 0.95);
-  g.moveTo(Math.cos(player.facing) * (player.r + 1), Math.sin(player.facing) * (player.r + 1));
-  g.lineTo(Math.cos(player.facing) * (player.r + 14), Math.sin(player.facing) * (player.r + 14));
+  drawBarrel(g, 0, 0, player.r, player.facing, color, glow);
+}
+// Barrel — coloured to match the gun core.
+function drawBarrel(g, x, y, r, facing, color, glow, len = 14) {
+  g.lineStyle(3, color, 0.95);
+  g.moveTo(x + Math.cos(facing) * (r + 1), y + Math.sin(facing) * (r + 1));
+  g.lineTo(x + Math.cos(facing) * (r + len), y + Math.sin(facing) * (r + len));
   if (glow) {
     g.lineStyle(0);
-    g.beginFill(w.color, 0.5);
-    g.drawCircle(Math.cos(player.facing) * (player.r + 14), Math.sin(player.facing) * (player.r + 14), 3);
+    g.beginFill(color, 0.5);
+    g.drawCircle(x + Math.cos(facing) * (r + len), y + Math.sin(facing) * (r + len), 3);
     g.endFill();
   }
+  g.lineStyle(0);
 }
 
 // ========================================================
@@ -1571,23 +2251,33 @@ const enemyBullets = [];
 const bulletGfx = new PIXI.Graphics();
 fxLayer.addChild(bulletGfx);
 
+// Builds a friendly projectile from a computed gun (see computeGunStats).
+function makeBullet(x, y, ang, gun, dmgMult, owner) {
+  return {
+    x, y, vx: Math.cos(ang) * gun.speed, vy: Math.sin(ang) * gun.speed,
+    life: gun.life, dmg: gun.dmg * dmgMult, color: gun.color, kind: gun.kind,
+    hitR: gun.hitR || 3, pierce: gun.pierce || 0, bounces: gun.bounces || 0,
+    splash: gun.splash || 0, splashDmg: (gun.splashDmg || 0) * dmgMult,
+    falloff: gun.falloff || null, traveled: 0, hits: null, owner,
+    spin: Math.random() * Math.PI,
+  };
+}
+
 function spawnPlayerBullet() {
-  const w = WEAPONS[loadout.weapon];
+  const g = player.gun;
   const baseAng = player.facing;
   const ox = player.x + Math.cos(baseAng) * (player.r + 4);
   const oy = player.y + Math.sin(baseAng) * (player.r + 4);
-  const dmg = w.dmg * player.dmgMult;
-  for (let i = 0; i < w.pellets; i++) {
-    const ang = baseAng + (Math.random() - 0.5) * w.spread;
-    playerBullets.push({
-      x: ox, y: oy,
-      vx: Math.cos(ang) * player.bulletSpeed,
-      vy: Math.sin(ang) * player.bulletSpeed,
-      life: 1.4, dmg, color: w.color,
-    });
+  for (let i = 0; i < g.pellets; i++) {
+    // Multi-pellet shells fan evenly across the cone with a little jitter;
+    // single rounds just wobble inside it.
+    const ang = g.pellets > 1
+      ? baseAng + g.spread * (i / (g.pellets - 1) - 0.5) + (Math.random() - 0.5) * g.spread * 0.25
+      : baseAng + (Math.random() - 0.5) * g.spread;
+    playerBullets.push(makeBullet(ox, oy, ang, g, player.dmgMult, 'player'));
     stats.bulletsFired++;
   }
-  particles.push({ x: ox, y: oy, vx: 0, vy: 0, life: 0.1, max: 0.1, r: 7, color: w.color });
+  particles.push({ x: ox, y: oy, vx: 0, vy: 0, life: 0.1, max: 0.1, r: g.kind === 'rocket' ? 10 : 7, color: g.color });
 }
 
 function spawnEnemyBullet(e, opts = {}) {
@@ -1595,7 +2285,8 @@ function spawnEnemyBullet(e, opts = {}) {
   const spread = opts.spread || 0.08;
   const dmg = opts.dmg || 12;
   const color = opts.color || 'normal';
-  const ang = Math.atan2(player.y - e.y, player.x - e.x) + (Math.random() - 0.5) * spread;
+  const tgt = e._target || player;
+  const ang = Math.atan2(tgt.y - e.y, tgt.x - e.x) + (Math.random() - 0.5) * spread;
   enemyBullets.push({
     x: e.x + Math.cos(ang) * (e.r + 2), y: e.y + Math.sin(ang) * (e.r + 2),
     vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
@@ -1736,13 +2427,20 @@ function spawnTurret(x, y, difficulty = 1) {
   });
 }
 
-function drawDrone(g, e, dim) {
+function drawEnemyHpBar(g, e, bw, above) {
+  if (e.hp >= e.maxHp) return;
+  const bh = 3;
+  g.beginFill(0x000000, 0.5); g.drawRect(e.x - bw/2, e.y - e.r - above, bw, bh); g.endFill();
+  g.beginFill(0xff3ea0, 1); g.drawRect(e.x - bw/2, e.y - e.r - above, bw * Math.max(0, e.hp / e.maxHp), bh); g.endFill();
+}
+function drawDrone(g, e, dim, hasSprite) {
   if (!dim && e.awareness > 0.05) {
     const ringColor = e.role === ROLE.SUPPRESS ? 0xff5050 : e.role === ROLE.FLANK ? 0xffd84d : 0xff3ea0;
     g.lineStyle(1.5, ringColor, e.awareness * 0.6);
     g.drawCircle(e.x, e.y, e.r + 6 + Math.sin(performance.now() * 0.01) * 2);
   }
   if (!dim) { g.beginFill(0xff3ea0, 0.18); g.drawCircle(e.x, e.y, e.r + 8); g.endFill(); }
+  if (hasSprite) { g.lineStyle(0); return; }
   g.lineStyle(1.5, 0xff8ec8, 0.95);
   g.beginFill(0x6a1846, 1); g.drawCircle(e.x, e.y, e.r); g.endFill();
   const coreColor = e.fireCooldown < 0.18 ? 0xffd84d : 0xff3ea0;
@@ -1759,11 +2457,12 @@ function drawDrone(g, e, dim) {
     g.beginFill(0xff3ea0, 1); g.drawRect(e.x - bw/2, e.y - e.r - 10, bw * (e.hp / e.maxHp), bh); g.endFill();
   }
 }
-function drawTurret(g, t, dim) {
+function drawTurret(g, t, dim, hasSprite) {
   if (!dim && t.charge > 0) {
     g.beginFill(0xffd84d, t.charge * 0.45);
     g.drawCircle(t.x, t.y, t.r + 12 + t.charge * 8); g.endFill();
   }
+  if (hasSprite) return;
   g.lineStyle(1.5, 0xff8ec8, 0.7);
   g.beginFill(0x2a0a1a, 1); g.drawCircle(t.x, t.y, t.r + 4); g.endFill();
   g.lineStyle(2, 0xff3ea0, 0.95);
@@ -1782,12 +2481,202 @@ function drawTurret(g, t, dim) {
 }
 
 // ========================================================
+// SQUADMATES (friendly units)
+// ========================================================
+// Squadmates follow the player in a loose formation, shoot the nearest enemy
+// they can see, and draw some enemy fire. A downed squadmate is revived by
+// standing next to it.
+const ALLY_GUN = {
+  kind: 'bolt', dmg: 8, interval: 0.3, speed: 700, life: 0.9, pellets: 1,
+  spread: 0.08, hitR: 3, color: 0x88f7c7,
+};
+const ALLY_NAMES = ['K-9', 'REX'];
+const ALLY_REVIVE_TIME = 1.6;
+let allies = [];
+
+function spawnAllies() {
+  allies = [];
+  for (let i = 0; i < setup.squadSize; i++) {
+    const side = i === 0 ? 1 : -1;
+    const ang = Math.PI + side * 0.8;
+    let x = player.x + Math.cos(ang) * 40, y = player.y + Math.sin(ang) * 40;
+    const c = clampToFloor(x, y, 12);
+    allies.push({
+      name: ALLY_NAMES[i] || 'DAWG', idx: i,
+      x: c.x, y: c.y, r: 12, vx: 0, vy: 0,
+      hp: 70, maxHp: 70, facing: 0, fireCooldown: 0.5 + i * 0.15,
+      target: null, retarget: 0, path: null, pathIndex: 0, pathTimer: 0,
+      downed: false, reviveT: 0, invuln: 0, side,
+    });
+  }
+}
+
+function isAllyActive(a) { return !a.downed; }
+
+function nearestVisibleEnemy(x, y, range) {
+  let best = null, bestD = range * range;
+  for (const e of drones) {
+    const d = (e.x - x) ** 2 + (e.y - y) ** 2;
+    if (d < bestD && hasLineOfSight(x, y, e.x, e.y)) { best = e; bestD = d; }
+  }
+  for (const t of turrets) {
+    const d = (t.x - x) ** 2 + (t.y - y) ** 2;
+    if (d < bestD && hasLineOfSight(x, y, t.x, t.y)) { best = t; bestD = d; }
+  }
+  return best;
+}
+
+function updateAlly(a, dt) {
+  a.invuln = Math.max(0, a.invuln - dt);
+  if (a.downed) {
+    // Revive: the player stands close for ALLY_REVIVE_TIME seconds.
+    const near = player.alive && (player.x - a.x) ** 2 + (player.y - a.y) ** 2 < 40 * 40;
+    a.reviveT = near ? a.reviveT + dt : Math.max(0, a.reviveT - dt * 0.5);
+    if (a.reviveT >= ALLY_REVIVE_TIME) {
+      a.downed = false; a.reviveT = 0; a.hp = Math.round(a.maxHp * 0.5); a.invuln = 1;
+      spawnHitBurst(a.x, a.y, 0x88f7c7, 14);
+      callout(a, 'BACK IN IT!', 0x88f7c7);
+    }
+    return;
+  }
+
+  a.fireCooldown -= dt;
+  a.retarget -= dt;
+  if (a.retarget <= 0) {
+    a.retarget = 0.25;
+    const prev = a.target;
+    a.target = nearestVisibleEnemy(a.x, a.y, 440);
+    if (a.target && !prev) callout(a, 'CONTACT!', 0x88f7c7);
+  }
+  if (a.target && a.target.hp <= 0) a.target = null;
+
+  // Formation point: behind and beside the player.
+  const fAng = player.facing + Math.PI + a.side * 0.9;
+  let gx = player.x + Math.cos(fAng) * 52, gy = player.y + Math.sin(fAng) * 52;
+  if (isWallCell(Math.floor(gx / TILE), Math.floor(gy / TILE))) { gx = player.x; gy = player.y; }
+  const dPlayer = Math.hypot(player.x - a.x, player.y - a.y);
+  let tx = gx, ty = gy, speed = 200;
+
+  // Lost sight of the player or far behind: path back.
+  if (dPlayer > 200 || !hasLineOfSight(a.x, a.y, player.x, player.y)) {
+    a.pathTimer -= dt;
+    if (!a.path || a.pathTimer <= 0) {
+      a.path = findPath(a.x, a.y, player.x, player.y);
+      a.pathIndex = 0; a.pathTimer = 0.6;
+    }
+    if (a.path && a.path.length > 0) {
+      const wp = a.path[Math.min(a.pathIndex, a.path.length - 1)];
+      if (Math.hypot(wp.x - a.x, wp.y - a.y) < 18 && a.pathIndex < a.path.length - 1) a.pathIndex++;
+      const cur = a.path[Math.min(a.pathIndex, a.path.length - 1)];
+      tx = cur.x; ty = cur.y;
+    } else { tx = player.x; ty = player.y; }
+    speed = 240;
+  } else {
+    a.path = null;
+    if (Math.hypot(gx - a.x, gy - a.y) < 14) { tx = a.x; ty = a.y; }
+  }
+
+  if (a.target) {
+    const ang = Math.atan2(a.target.y - a.y, a.target.x - a.x);
+    let diff = ang - a.facing;
+    while (diff > Math.PI) diff -= 2 * Math.PI;
+    while (diff < -Math.PI) diff += 2 * Math.PI;
+    a.facing += diff * Math.min(1, dt * 10);
+    if (a.fireCooldown <= 0 && Math.abs(diff) < 0.35) {
+      const ox = a.x + Math.cos(a.facing) * (a.r + 4), oy = a.y + Math.sin(a.facing) * (a.r + 4);
+      const shotAng = a.facing + (Math.random() - 0.5) * ALLY_GUN.spread;
+      playerBullets.push(makeBullet(ox, oy, shotAng, ALLY_GUN, 1 + (missionNum - 1) * 0.08, 'ally'));
+      particles.push({ x: ox, y: oy, vx: 0, vy: 0, life: 0.08, max: 0.08, r: 5, color: ALLY_GUN.color });
+      a.fireCooldown = ALLY_GUN.interval * (0.9 + Math.random() * 0.3);
+    }
+    speed *= 0.7;
+  } else if (Math.hypot(tx - a.x, ty - a.y) > 4) {
+    a.facing = Math.atan2(ty - a.y, tx - a.x);
+  }
+
+  const sx = tx - a.x, sy = ty - a.y;
+  const sl = Math.hypot(sx, sy);
+  const want = sl > 4 ? speed : 0;
+  const ax = sl > 0 ? sx / sl * want : 0, ay = sl > 0 ? sy / sl * want : 0;
+  a.vx += (ax - a.vx) * Math.min(1, dt * 6);
+  a.vy += (ay - a.vy) * Math.min(1, dt * 6);
+  a.x += a.vx * dt; a.y += a.vy * dt;
+  const c = clampToFloor(a.x, a.y, a.r);
+  a.x = c.x; a.y = c.y;
+}
+
+function damageAlly(a, dmg) {
+  if (a.downed || a.invuln > 0) return;
+  a.hp -= dmg;
+  a.invuln = 0.2;
+  if (a.hp <= 0) {
+    a.hp = 0; a.downed = true; a.reviveT = 0; a.target = null;
+    spawnHitBurst(a.x, a.y, 0x88f7c7, 16);
+    callout(a, 'DAWG DOWN!', 0xff5050);
+  }
+}
+
+// Who an enemy at (x, y) should shoot at: the nearest visible of the player
+// and active squadmates. Falls back to the player.
+function pickEnemyTarget(x, y, range) {
+  let best = null, bestD = range * range;
+  if (player.alive) {
+    const d = (player.x - x) ** 2 + (player.y - y) ** 2;
+    if (d < bestD && hasLineOfSight(x, y, player.x, player.y)) { best = player; bestD = d; }
+  }
+  for (const a of allies) {
+    if (a.downed) continue;
+    // Slight bias toward the player so squadmates draw some, not all, fire.
+    const d = ((a.x - x) ** 2 + (a.y - y) ** 2) * 1.3;
+    if (d < bestD && hasLineOfSight(x, y, a.x, a.y)) { best = a; bestD = d; }
+  }
+  return best;
+}
+
+function drawAllyVector(g, a, dim) {
+  if (!dim) { g.beginFill(0x88f7c7, 0.16); g.drawCircle(a.x, a.y, a.r + 7); g.endFill(); }
+  g.lineStyle(1.5, 0xffffff, 0.85);
+  g.beginFill(a.downed ? 0x2d5a4a : 0x3fbf8f, 1); g.drawCircle(a.x, a.y, a.r); g.endFill();
+  g.lineStyle(0);
+  g.beginFill(0xffffff, 0.6); g.drawCircle(a.x - a.r * 0.35, a.y - a.r * 0.4, a.r * 0.35); g.endFill();
+}
+// Barrel, health bar and revive ring, drawn above the body or sprite.
+function drawAllyOverlay(g, a) {
+  if (!a.downed) drawBarrel(g, a.x, a.y, a.r, a.facing, ALLY_GUN.color, false, 11);
+  const bw = 26, bh = 3;
+  if (a.hp < a.maxHp && !a.downed) {
+    g.beginFill(0x000000, 0.5); g.drawRect(a.x - bw / 2, a.y - a.r - 10, bw, bh); g.endFill();
+    g.beginFill(0x88f7c7, 1); g.drawRect(a.x - bw / 2, a.y - a.r - 10, bw * (a.hp / a.maxHp), bh); g.endFill();
+  }
+  if (a.downed) {
+    const pulse = (Math.sin(performance.now() * 0.008) + 1) / 2;
+    g.lineStyle(2, 0xff5050, 0.4 + pulse * 0.4); g.drawCircle(a.x, a.y, a.r + 8);
+    if (a.reviveT > 0) {
+      g.lineStyle(3, 0x88f7c7, 1);
+      g.moveTo(a.x, a.y - a.r - 12);
+      g.arc(a.x, a.y, a.r + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (a.reviveT / ALLY_REVIVE_TIME));
+    }
+    g.lineStyle(0);
+  }
+}
+
+// ========================================================
 // PICKUPS & EXIT
 // ========================================================
 const pickupGfx = new PIXI.Graphics(); worldLayer.addChild(pickupGfx);
 const pickupDimGfx = new PIXI.Graphics(); dimLayer.addChild(pickupDimGfx);
 const portalGfx = new PIXI.Graphics(); worldLayer.addChild(portalGfx);
 const portalDimGfx = new PIXI.Graphics(); dimLayer.addChild(portalDimGfx);
+
+// Character layers: vector squadmates, pooled pixel sprites, then overlays
+// (barrels, health bars) on top.
+const allyGfx = new PIXI.Graphics(); worldLayer.addChild(allyGfx);
+const allyDimGfx = new PIXI.Graphics(); dimLayer.addChild(allyDimGfx);
+const charSpriteLayer = new PIXI.Container(); worldLayer.addChild(charSpriteLayer);
+const charSpriteDimLayer = new PIXI.Container(); dimLayer.addChild(charSpriteDimLayer);
+const charOverlayGfx = new PIXI.Graphics(); worldLayer.addChild(charOverlayGfx);
+const charPool = new SpritePool(charSpriteLayer);
+const charDimPool = new SpritePool(charSpriteDimLayer);
 
 function drawPickup(g, p, dim) {
   const t = performance.now() * 0.002 + p.bob;
@@ -1878,19 +2767,27 @@ const fireBtn = document.getElementById('fireBtn');
 const hintEl = document.getElementById('hint');
 
 window.addEventListener('keydown', e => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return; // typing a seed, not playing
   keys.add(e.key.toLowerCase());
-  if (e.key === ' ') {
+  if (e.key === ' ' && gameState === 'playing') {
     e.preventDefault();
     // During sniper/rappel, space fires at the current crosshair location.
     if (currentStage === 'sniper' || currentStage === 'rappel') queueStageFire(mouseX, mouseY);
   }
   if (e.key.toLowerCase() === 'g') debug = !debug;
+  if (e.key.toLowerCase() === 'e') switchGun();
+  if (e.key === '1') switchGun(0);
+  if (e.key === '2') switchGun(1);
   if (e.key.toLowerCase() === 'r' && gameState === 'playing' && currentStage === 'topdown') restartCurrentMission();
 });
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 window.addEventListener('mousedown', e => { if (e.button === 0) mouseDown = true; });
 window.addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; });
 window.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  if (gameState === 'playing' && currentStage === 'topdown' && Math.abs(e.deltaY) > 4) switchGun();
+}, { passive: true });
 
 function showJoy(x, y) { joyEl.style.left = x + 'px'; joyEl.style.top = y + 'px'; joyStickEl.style.left = '0px'; joyStickEl.style.top = '0px'; joyEl.classList.add('active'); }
 function moveJoy(x, y) {
@@ -1903,11 +2800,12 @@ function moveJoy(x, y) {
 }
 function hideJoy() { joyEl.classList.remove('active'); joyVec.x = 0; joyVec.y = 0; }
 function enableTouch() { if (touchMode) return; touchMode = true; document.body.classList.add('touch-mode'); }
-function isTargetFireBtn(target) { return target && target.closest && target.closest('.fire-btn'); }
+function isTargetFireBtn(target) { return target && target.closest && (target.closest('.fire-btn') || target.closest('.swap-btn')); }
 function isInOverlay(target) {
   return target && target.closest && (
     target.closest('.score-overlay') || target.closest('.shop-overlay') ||
-    target.closest('.death-overlay') || target.closest('.stage-overlay')
+    target.closest('.death-overlay') || target.closest('.stage-overlay') ||
+    target.closest('.bay-overlay') || target.closest('.editor-overlay')
   );
 }
 
@@ -1956,6 +2854,10 @@ fireBtn.addEventListener('touchstart', e => {
   fireBtn.classList.add('active');
   hintEl.classList.add('hide');
 }, { passive: false });
+
+const swapBtn = document.getElementById('swapBtn');
+swapBtn.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); enableTouch(); switchGun(); }, { passive: false });
+swapBtn.addEventListener('click', e => { e.preventDefault(); switchGun(); });
 
 fireBtn.addEventListener('mousedown', e => {
   e.preventDefault();
@@ -2107,6 +3009,10 @@ function enterTopdownStage() {
   player.invuln = 0;
   player.facing = 0;
   player.fireCooldown = 0;
+  for (const g of player.guns) g.ammo = g.mag;
+  player.ammo = player.gun.mag;
+  player.reloadT = 0;
+  spawnAllies();
 
   playerBullets.length = 0;
   enemyBullets.length = 0;
@@ -2280,26 +3186,53 @@ function buildShop() {
   upgradeGrid.innerHTML = '';
   consumableGrid.innerHTML = '';
 
-  // Weapons
-  for (const wid of WEAPON_ORDER) {
-    const w = WEAPONS[wid];
-    const owned = !!loadout.ownedWeapons[wid];
-    const equipped = loadout.weapon === wid;
+  // Carried guns (two slots), each with equip + tune.
+  for (let si = 0; si < 2; si++) {
+    const cfg = loadout.guns[si];
     const card = document.createElement('div');
-    card.className = 'shop-card glass' + (equipped ? ' equipped' : '');
-    if (!owned && loadout.credits < w.cost) card.classList.add('cant-afford');
-
-    const stats = `${w.dmg} DMG · ${(1/w.fireRate).toFixed(1)}/s${w.pellets > 1 ? ` · ×${w.pellets}` : ''}`;
+    if (!cfg) {
+      card.className = 'shop-card glass maxed';
+      card.innerHTML = `
+        <div class="card-icon" style="color:rgba(255,255,255,0.4)">+</div>
+        <div class="card-name">SLOT 2 · EMPTY</div>
+        <div class="card-desc">Buy any gun in the market below to carry a second one.</div>`;
+      weaponGrid.appendChild(card); continue;
+    }
+    const g = computeGunStats(cfg);
+    const active = loadout.activeGun === si;
+    card.className = 'shop-card glass' + (active ? ' equipped' : '');
     card.innerHTML = `
-      <div class="card-icon" style="color:${w.iconColor};background:rgba(${parseInt(w.iconColor.slice(1,3),16)},${parseInt(w.iconColor.slice(3,5),16)},${parseInt(w.iconColor.slice(5,7),16)},0.15)">${w.icon}</div>
-      <div class="card-name">${w.name}</div>
-      <div class="card-desc">${w.desc}</div>
-      <div class="card-stats">${stats}</div>
-      ${owned
-        ? `<button class="equip-btn ${equipped ? 'is-equipped' : ''}" data-action="equip" data-id="${wid}">${equipped ? 'EQUIPPED' : 'EQUIP'}</button>`
-        : `<button class="buy-btn" data-action="buy-weapon" data-id="${wid}" ${loadout.credits < w.cost ? 'disabled' : ''}>BUY · ${w.cost} CR</button>`}
-    `;
+      <div class="card-icon" style="color:${g.iconColor};background:${rgbaFromHex(g.iconColor, 0.15)}">${g.icon}</div>
+      <div class="card-name">SLOT ${si + 1} · ${g.name}</div>
+      <div class="card-desc">${g.desc}</div>
+      <div class="card-stats">${Math.round(g.burstDps)} BURST DPS · MAG ${g.mag} · RELOAD ${g.reload.toFixed(1)}s</div>
+      <button class="equip-btn ${active ? 'is-equipped' : ''}" data-action="equip-slot" data-slot="${si}">${active ? 'IN HAND' : 'TAKE OUT'}</button>
+      <button class="buy-btn" data-action="open-bay" data-slot="${si}">TUNE</button>`;
     weaponGrid.appendChild(card);
+  }
+  // Market: every core, buyable into slot 2 or as a replacement.
+  const gunMarketGrid = document.getElementById('gunMarketGrid');
+  gunMarketGrid.innerHTML = '';
+  for (const id of GUN_CORE_ORDER) {
+    const c = GUN_CORES[id];
+    const ownedSlot = loadout.guns.findIndex(cfg => cfg.core === id);
+    const card = document.createElement('div');
+    card.className = 'shop-card glass' + (ownedSlot >= 0 ? ' maxed' : '') + (ownedSlot < 0 && loadout.credits < c.cost ? ' cant-afford' : '');
+    const poor = loadout.credits < c.cost ? 'disabled' : '';
+    let buttons;
+    if (ownedSlot >= 0) buttons = `<button class="buy-btn" disabled>CARRIED · SLOT ${ownedSlot + 1}</button>`;
+    else if (loadout.guns.length < 2) buttons =
+      `<button class="buy-btn" data-action="buy-gun" data-id="${id}" data-slot="1" ${poor}>BUY AS SECOND · ${c.cost} CR</button>
+       <button class="buy-btn alt" data-action="buy-gun" data-id="${id}" data-slot="0" ${poor}>REPLACE ${GUN_CORES[loadout.guns[0].core].name}</button>`;
+    else buttons = [0, 1].map(si =>
+      `<button class="buy-btn${si ? ' alt' : ''}" data-action="buy-gun" data-id="${id}" data-slot="${si}" ${poor}>REPLACE ${GUN_CORES[loadout.guns[si].core].name} · ${c.cost} CR</button>`).join('');
+    card.innerHTML = `
+      <div class="card-icon" style="color:${c.iconColor};background:${rgbaFromHex(c.iconColor, 0.15)}">${c.icon}</div>
+      <div class="card-name">${c.name}</div>
+      <div class="card-desc">${c.desc}</div>
+      <div class="card-stats"><span style="color:var(--aero-mint)">+ ${c.pros}</span><br><span style="color:var(--aero-magenta-soft)">− ${c.cons}</span></div>
+      ${buttons}`;
+    gunMarketGrid.appendChild(card);
   }
 
   // Upgrades
@@ -2351,18 +3284,19 @@ document.getElementById('shopOverlay').addEventListener('click', e => {
   const action = btn.dataset.action;
   const id = btn.dataset.id;
   if (!action) return;
-  if (action === 'buy-weapon') {
-    const w = WEAPONS[id];
-    if (loadout.credits >= w.cost) {
-      loadout.credits -= w.cost;
-      loadout.ownedWeapons[id] = true;
-      loadout.weapon = id; // auto-equip on purchase
-      applyLoadout();
-      buildShop();
-    }
-  } else if (action === 'equip') {
-    if (loadout.ownedWeapons[id]) {
-      loadout.weapon = id;
+  if (action === 'open-bay') {
+    openBay('between', Number(btn.dataset.slot) || 0);
+  } else if (action === 'equip-slot') {
+    loadout.activeGun = Number(btn.dataset.slot);
+    applyLoadout();
+    buildShop();
+  } else if (action === 'buy-gun') {
+    const c = GUN_CORES[id];
+    const slot = Number(btn.dataset.slot);
+    if (c && loadout.credits >= c.cost && !loadout.guns.some(g => g.core === id)) {
+      loadout.credits -= c.cost;
+      loadout.guns[Math.min(slot, loadout.guns.length)] = { core: id, tuning: { caliber: 0, barrel: 0, magazine: 0 } };
+      loadout.activeGun = Math.min(slot, loadout.guns.length - 1);
       applyLoadout();
       buildShop();
     }
@@ -2404,14 +3338,20 @@ function updateDrone(e, dt) {
   if (e.pathRecomputeTimer > 0) e.pathRecomputeTimer -= dt;
 
   const sightRange = 480;
-  const seesPlayer = player.alive
-    && hasLineOfSight(e.x, e.y, player.x, player.y)
-    && (e.x - player.x) ** 2 + (e.y - player.y) ** 2 < sightRange * sightRange;
+  // Target: nearest visible of the player and squadmates, re-picked 5×/s.
+  e.targetTimer = (e.targetTimer || 0) - dt;
+  if (e.targetTimer <= 0) { e.targetTimer = 0.2; e._target = pickEnemyTarget(e.x, e.y, sightRange) || player; }
+  let tgt = e._target || player;
+  if (tgt !== player && tgt.downed) tgt = e._target = player;
+  const tgtAlive = tgt === player ? player.alive : !tgt.downed;
+  const seesPlayer = tgtAlive
+    && hasLineOfSight(e.x, e.y, tgt.x, tgt.y)
+    && (e.x - tgt.x) ** 2 + (e.y - tgt.y) ** 2 < sightRange * sightRange;
 
   if (seesPlayer) {
     e.seeTimer = 0.7;
     e.awareness = Math.min(1, e.awareness + dt * 4);
-    e.lastSeenX = player.x; e.lastSeenY = player.y;
+    e.lastSeenX = tgt.x; e.lastSeenY = tgt.y;
     if (!e.spotted && e.awareness > 0.3) {
       e.spotted = true;
       callout(e, 'TARGET SPOTTED!', 0xff8ec8);
@@ -2427,7 +3367,7 @@ function updateDrone(e, dt) {
     e.coverSlot = null; e.path = null;
   }
   if (e.awareness > 0.4 && (e.behavior === 'PATROL' || e.behavior === 'SEARCH')) {
-    const slot = findCoverSlot(e, player.x, player.y, { idealRange: 280 });
+    const slot = findCoverSlot(e, tgt.x, tgt.y, { idealRange: 280 });
     if (slot) {
       e.coverSlot = slot;
       e.behavior = 'MOVE_TO_COVER';
@@ -2439,7 +3379,7 @@ function updateDrone(e, dt) {
   }
 
   if (e.awareness > 0.2) {
-    const targetAng = Math.atan2(player.y - e.y, player.x - e.x);
+    const targetAng = Math.atan2(tgt.y - e.y, tgt.x - e.x);
     let diff = targetAng - e.facing;
     while (diff > Math.PI) diff -= 2 * Math.PI;
     while (diff < -Math.PI) diff += 2 * Math.PI;
@@ -2460,7 +3400,7 @@ function updateDrone(e, dt) {
     moveSpeed = 90;
     if ((e.x - moveTargetX) ** 2 + (e.y - moveTargetY) ** 2 < 30 * 30) e.behavior = 'PATROL';
   } else if (e.behavior === 'ALERT') {
-    const dx = player.x - e.x, dy = player.y - e.y;
+    const dx = tgt.x - e.x, dy = tgt.y - e.y;
     const d = Math.hypot(dx, dy) || 1;
     const ideal = 220;
     const advance = (d - ideal) / d;
@@ -2515,11 +3455,11 @@ function updateDrone(e, dt) {
     e.coverHoldTimer += dt;
     e.peekTimer -= dt;
     if (e.role === ROLE.SUPPRESS && e.suppressShotsLeft > 0) {
-      const peek = findPeekPosition(e.coverSlot, player.x, player.y);
+      const peek = findPeekPosition(e.coverSlot, tgt.x, tgt.y);
       if (peek) {
         moveTargetX = peek.x; moveTargetY = peek.y;
         moveSpeed = 90;
-        if (hasLineOfSight(e.x, e.y, player.x, player.y) && e.fireCooldown <= 0) {
+        if (hasLineOfSight(e.x, e.y, tgt.x, tgt.y) && e.fireCooldown <= 0) {
           spawnEnemyBullet(e, { speed: 360, spread: 0.22, dmg: 6, color: 'suppress' });
           e.fireCooldown = 0.10;
           e.suppressShotsLeft--;
@@ -2535,11 +3475,11 @@ function updateDrone(e, dt) {
         else { e.isPeeking = false; e.peekTimer = 1.0 + Math.random() * 1.0; }
       }
       if (e.isPeeking) {
-        const peek = findPeekPosition(e.coverSlot, player.x, player.y);
+        const peek = findPeekPosition(e.coverSlot, tgt.x, tgt.y);
         if (peek) {
           moveTargetX = peek.x; moveTargetY = peek.y;
           moveSpeed = 100;
-          if (hasLineOfSight(e.x, e.y, player.x, player.y) && e.fireCooldown <= 0) {
+          if (hasLineOfSight(e.x, e.y, tgt.x, tgt.y) && e.fireCooldown <= 0) {
             spawnEnemyBullet(e, { speed: 400, spread: 0.05, dmg: 12 });
             e.fireCooldown = 0.35 + Math.random() * 0.2;
           }
@@ -2547,8 +3487,8 @@ function updateDrone(e, dt) {
       }
     }
     if (e.coverHoldTimer > 4 && Math.random() < 0.3) {
-      if (hasLineOfSight(e.coverSlot.x, e.coverSlot.y, player.x, player.y)) {
-        const newSlot = findCoverSlot(e, player.x, player.y, { idealRange: 280 });
+      if (hasLineOfSight(e.coverSlot.x, e.coverSlot.y, tgt.x, tgt.y)) {
+        const newSlot = findCoverSlot(e, tgt.x, tgt.y, { idealRange: 280 });
         if (newSlot && Math.hypot(newSlot.x - e.coverSlot.x, newSlot.y - e.coverSlot.y) > 40) {
           e.coverSlot = newSlot;
           e.behavior = 'MOVE_TO_COVER';
@@ -2831,6 +3771,7 @@ function renderSniper() {
   stagePlayerGfx.clear();
   stageBulletGfx.clear();
   stageParticleGfx.clear();
+  stagePlayerSprite.visible = false;
   drawBuildingExterior(stageBuildingGfx, W, H, sniperStage.windowGrid, 0);
   for (const tg of sniperTargets) drawSniperTarget(stageTargetGfx, tg);
   // Particles
@@ -2892,11 +3833,13 @@ function resetRappelStage() {
   }
   // Deterministic enemy schedule per mission
   const rand = mulberry32((missionNum * 2654435761) >>> 0);
-  const enemyCount = 7 + Math.floor(rand() * 4); // 7..10
   const enemyRows = new Set();
   const enemies = [];
   const minRow = 2;       // first enemy a bit below start
   const maxRow = rowCount - 2;
+  // One enemy per row, so on tall screens (fewer, taller rows) cap the count
+  // at the rows available — otherwise the placement loop below never ends.
+  const enemyCount = Math.min(7 + Math.floor(rand() * 4), maxRow - minRow); // 7..10
   while (enemies.length < enemyCount) {
     const r = minRow + Math.floor(rand() * (maxRow - minRow));
     if (enemyRows.has(r)) continue;
@@ -3136,6 +4079,20 @@ function drawRappelPlayer(g) {
   g.moveTo(px + rappelStage.sway * 0.4, 0);
   g.lineTo(px, py - 14);
   g.lineStyle(0);
+  // Custom player sprite replaces the vector operator.
+  const tex = spriteTextures.player;
+  stagePlayerSprite.visible = !!tex;
+  if (tex) {
+    const ang = Math.atan2(mouseY - py, mouseX - px);
+    stagePlayerSprite.texture = tex;
+    stagePlayerSprite.position.set(px, py);
+    stagePlayerSprite.scale.set(3 * (Math.cos(ang) < 0 ? -1 : 1), 3);
+    g.lineStyle(3, player.gun ? player.gun.color : 0x88f7c7, 1);
+    g.moveTo(px, py + 2);
+    g.lineTo(px + Math.cos(ang) * 28, py + 2 + Math.sin(ang) * 28);
+    g.lineStyle(0);
+    return;
+  }
   // Operator figure: head + torso + legs in profile
   // Backpack
   g.beginFill(0x0a3a5c, 1); g.drawRect(px - 10, py - 10, 8, 18); g.endFill();
@@ -3251,6 +4208,7 @@ function update(dt) {
     const deadzone = 0.18;
     const moving = mag > deadzone;
     if (mag > 1) { mx /= mag; my /= mag; mag = 1; }
+    player.moving = moving;
     if (moving) {
       player.facing = Math.atan2(my, mx);
       const sc = (mag - deadzone) / (1 - deadzone);
@@ -3261,9 +4219,16 @@ function update(dt) {
     }
     const wantFire = fireDown || keys.has(' ') || (mouseDown && !touchMode);
     player.fireCooldown -= dt;
-    if (wantFire && player.fireCooldown <= 0) {
+    if (player.reloadT > 0) {
+      player.reloadT -= dt;
+      if (player.reloadT <= 0) { player.reloadT = 0; player.ammo = player.gun.mag; }
+    }
+    if (keys.has('q')) startReload();
+    if (wantFire && player.fireCooldown <= 0 && player.reloadT <= 0 && player.ammo > 0) {
       spawnPlayerBullet();
       player.fireCooldown = player.fireRate;
+      player.ammo--;
+      if (player.ammo <= 0) startReload();
     }
     player.invuln = Math.max(0, player.invuln - dt);
   }
@@ -3304,43 +4269,70 @@ function update(dt) {
     }
   }
 
-  // Player bullets — process even if game-over so they fade out
+  // Player + squadmate bullets — process even if game-over so they fade out.
+  // Fast rounds (rail) move in small sub-steps so they can't skip past a
+  // target or through a wall between frames.
   for (let i = playerBullets.length - 1; i >= 0; i--) {
     const b = playerBullets[i];
-    b.x += b.vx * dt; b.y += b.vy * dt;
     b.life -= dt;
-    let dead = b.life <= 0 || bulletHitsWall(b.x, b.y);
-    if (!dead && gameState === 'playing') {
-      for (const e of drones) {
-        const dx = b.x - e.x, dy = b.y - e.y;
-        if (dx*dx + dy*dy < (e.r + 3) * (e.r + 3)) {
-          e.hp -= b.dmg;
-          e.awareness = 1;
-          e.lastSeenX = player.x; e.lastSeenY = player.y;
-          if (e.behavior === 'COVER' && e.coverHoldTimer > 1) {
-            e.behavior = 'PATROL';
-            e.coverSlot = null;
-            callout(e, 'TAKING FIRE!', 0xff5050);
-          }
-          spawnHitBurst(b.x, b.y, 0xff8ec8, 8);
-          stats.bulletsHit++;
-          dead = true; break;
+    b.spin += dt * 18;
+    if (b.kind === 'rocket' && Math.random() < 0.7) {
+      particles.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.35, max: 0.35, r: 2.5, color: 0xffb070 });
+    }
+    let dead = b.life <= 0;
+    let hitWall = false;
+    const stepLen = Math.hypot(b.vx, b.vy) * dt;
+    const steps = Math.max(1, Math.ceil(stepLen / 10));
+    const sdt = dt / steps;
+    for (let st = 0; st < steps && !dead; st++) {
+      const px = b.x, py = b.y;
+      b.x += b.vx * sdt; b.y += b.vy * sdt;
+      b.traveled += stepLen / steps;
+      if (bulletHitsWall(b.x, b.y)) {
+        if (b.bounces > 0) {
+          // Ricochet: flip whichever axis crossed into the wall.
+          const wallX = bulletHitsWall(b.x, py), wallY = bulletHitsWall(px, b.y);
+          if (wallX || !wallY) b.vx = -b.vx;
+          if (wallY || !wallX) b.vy = -b.vy;
+          b.x = px; b.y = py;
+          b.bounces--;
+          b.hits = null; // can hit the same target again after a bounce
+          spawnHitBurst(b.x, b.y, b.color, 3);
+          continue;
         }
+        dead = true; hitWall = true; break;
       }
-      if (!dead) {
-        for (const t of turrets) {
-          const dx = b.x - t.x, dy = b.y - t.y;
-          if (dx*dx + dy*dy < (t.r + 3) * (t.r + 3)) {
-            t.hp -= b.dmg;
-            spawnHitBurst(b.x, b.y, 0xffd84d, 8);
-            stats.bulletsHit++;
-            dead = true; break;
-          }
+      if (gameState !== 'playing') continue;
+      const fromPlayer = b.owner === 'player';
+      const hitTarget = (t, isDrone) => {
+        if (b.hits && b.hits.has(t)) return false;
+        const rr = t.r + b.hitR;
+        const dx = b.x - t.x, dy = b.y - t.y;
+        if (dx * dx + dy * dy >= rr * rr) return false;
+        if (b.splash) { dead = true; return true; } // rockets burst on contact
+        let dmg = b.dmg;
+        if (b.falloff) {
+          const [f0, f1, fMin] = b.falloff;
+          const k = Math.max(0, Math.min(1, (b.traveled - f0) / (f1 - f0)));
+          dmg *= 1 - k * (1 - fMin);
         }
-      }
+        t.hp -= dmg;
+        t.hitFlash = 0.08;
+        if (isDrone) alertDroneFromHit(t, b);
+        spawnHitBurst(b.x, b.y, isDrone ? 0xff8ec8 : 0xffd84d, 8);
+        if (fromPlayer) stats.bulletsHit++;
+        if (b.pierce > 0) {
+          b.pierce--;
+          (b.hits || (b.hits = new Set())).add(t);
+        } else dead = true;
+        return true;
+      };
+      for (const e of drones) { if (hitTarget(e, true) && dead) break; }
+      if (!dead) for (const t of turrets) { if (hitTarget(t, false) && dead) break; }
     }
     if (dead) {
-      if (b.life > 0 && bulletHitsWall(b.x, b.y)) spawnHitBurst(b.x, b.y, 0xc4f1ff, 4);
+      if (b.splash && gameState === 'playing') explodeRocket(b);
+      else if (hitWall) spawnHitBurst(b.x, b.y, 0xc4f1ff, 4);
       playerBullets.splice(i, 1);
     }
   }
@@ -3387,20 +4379,32 @@ function update(dt) {
         dead = true;
       }
     }
+    if (!dead && gameState === 'playing') {
+      for (const a of allies) {
+        if (a.downed) continue;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        if (dx*dx + dy*dy < (a.r + 3) * (a.r + 3)) {
+          damageAlly(a, b.dmg);
+          spawnHitBurst(b.x, b.y, 0x88f7c7, 5);
+          dead = true; break;
+        }
+      }
+    }
     if (dead) enemyBullets.splice(i, 1);
   }
 
   // AI only when playing
   if (gameState === 'playing') {
     updateSquad(dt);
-    for (const e of drones) updateDrone(e, dt);
+    for (const e of drones) { updateDrone(e, dt); if (e.hitFlash > 0) e.hitFlash -= dt; }
+    for (const a of allies) updateAlly(a, dt);
     for (const t of turrets) {
       t.cooldown = Math.max(0, t.cooldown - dt);
-      const sightRange = 700;
-      const sees = player.alive && hasLineOfSight(t.x, t.y, player.x, player.y) &&
-                   (t.x - player.x) ** 2 + (t.y - player.y) ** 2 < sightRange * sightRange;
+      if (t.hitFlash > 0) t.hitFlash -= dt;
+      const tgt = pickEnemyTarget(t.x, t.y, 700);
+      const sees = !!tgt;
       if (sees) {
-        const targetAng = Math.atan2(player.y - t.y, player.x - t.x);
+        const targetAng = Math.atan2(tgt.y - t.y, tgt.x - t.x);
         let diff = targetAng - t.aimAng;
         while (diff > Math.PI) diff -= 2 * Math.PI;
         while (diff < -Math.PI) diff += 2 * Math.PI;
@@ -3437,7 +4441,7 @@ function update(dt) {
   for (let i = calloutTexts.length - 1; i >= 0; i--) {
     const c = calloutTexts[i];
     c.life -= dt;
-    if (c.life <= 0 || !drones.includes(c.e)) {
+    if (c.life <= 0 || (!drones.includes(c.e) && !allies.includes(c.e))) {
       calloutLayer.removeChild(c.gfx);
       calloutTexts.splice(i, 1); continue;
     }
@@ -3485,25 +4489,80 @@ function render() {
   }
   losMask.endFill();
 
-  drawPlayer(playerGfx, true); playerGfx.position.set(player.x, player.y);
-  drawPlayer(playerDimGfx, false); playerDimGfx.position.set(player.x, player.y);
+  // Characters. A slot with a custom pixel sprite draws the sprite; otherwise
+  // the original vector art is drawn. Barrels, health bars and rings go on
+  // charOverlayGfx so they sit above sprites.
+  charPool.begin(); charDimPool.begin(); charOverlayGfx.clear();
+  const nowMs = performance.now();
+  const hasPlayerSprite = !!spriteTextures.player;
+  drawPlayer(playerGfx, true, hasPlayerSprite); playerGfx.position.set(player.x, player.y);
+  drawPlayer(playerDimGfx, false, hasPlayerSprite); playerDimGfx.position.set(player.x, player.y);
+  if (hasPlayerSprite) {
+    const bob = player.moving ? -Math.abs(Math.sin(nowMs * 0.016)) * 1.5 : 0;
+    const tint = player.invuln > 0 ? 0xff9090 : undefined;
+    placeCharSprite(charPool, 'player', player.x, player.y, player.facing, { bob, tint });
+    placeCharSprite(charDimPool, 'player', player.x, player.y, player.facing, { bob });
+    drawBarrel(charOverlayGfx, player.x, player.y, player.r, player.facing, player.gun.color, true);
+  }
+  if (player.reloadT > 0 && player.alive) {
+    const k = 1 - player.reloadT / player.gun.reload;
+    charOverlayGfx.lineStyle(2, 0xffd84d, 0.9);
+    charOverlayGfx.moveTo(player.x, player.y - player.r - 9);
+    charOverlayGfx.arc(player.x, player.y, player.r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
+    charOverlayGfx.lineStyle(0);
+  }
+
+  allyGfx.clear(); allyDimGfx.clear();
+  for (const a of allies) {
+    const moving = Math.hypot(a.vx, a.vy) > 20;
+    const opts = {
+      bob: moving && !a.downed ? -Math.abs(Math.sin(nowMs * 0.016 + a.idx)) * 1.5 : 0,
+      tint: a.downed ? 0x666666 : (a.invuln > 0 ? 0xff9090 : undefined),
+      rotation: a.downed ? Math.PI / 2 : 0,
+    };
+    if (placeCharSprite(charPool, 'ally', a.x, a.y, a.facing, opts)) {
+      placeCharSprite(charDimPool, 'ally', a.x, a.y, a.facing, opts);
+    } else {
+      drawAllyVector(allyGfx, a, false); drawAllyVector(allyDimGfx, a, true);
+    }
+    drawAllyOverlay(charOverlayGfx, a);
+  }
 
   droneGfx.clear(); droneDimGfx.clear();
-  for (const e of drones) { drawDrone(droneGfx, e, false); drawDrone(droneDimGfx, e, true); }
+  const hasDroneSprite = !!spriteTextures.drone;
+  for (const e of drones) {
+    drawDrone(droneGfx, e, false, hasDroneSprite); drawDrone(droneDimGfx, e, true, hasDroneSprite);
+    if (hasDroneSprite) {
+      const tint = e.hitFlash > 0 ? 0xff7070 : (e.fireCooldown < 0.18 && e.awareness > 0.3 ? 0xffe8a0 : undefined);
+      const bob = Math.sin(nowMs * 0.004 + e.patrolAng * 3) * 1.5; // hover
+      placeCharSprite(charPool, 'drone', e.x, e.y, e.facing, { tint, bob });
+      placeCharSprite(charDimPool, 'drone', e.x, e.y, e.facing, { bob });
+      drawEnemyHpBar(charOverlayGfx, e, 28, 10);
+    }
+  }
   turretGfx.clear(); turretDimGfx.clear();
-  for (const t of turrets) { drawTurret(turretGfx, t, false); drawTurret(turretDimGfx, t, true); }
+  const hasTurretSprite = !!spriteTextures.turret;
+  for (const t of turrets) {
+    drawTurret(turretGfx, t, false, hasTurretSprite); drawTurret(turretDimGfx, t, true, hasTurretSprite);
+    if (hasTurretSprite) {
+      const tint = t.hitFlash > 0 ? 0xff7070 : undefined;
+      placeCharSprite(charPool, 'turret', t.x, t.y, 0, { tint, noFlip: true });
+      placeCharSprite(charDimPool, 'turret', t.x, t.y, 0, { noFlip: true });
+      charOverlayGfx.lineStyle(4, t.charge > 0.3 ? 0xffd84d : 0xff8ec8, 0.95);
+      charOverlayGfx.moveTo(t.x + Math.cos(t.aimAng) * 6, t.y + Math.sin(t.aimAng) * 6);
+      charOverlayGfx.lineTo(t.x + Math.cos(t.aimAng) * (t.r + 10), t.y + Math.sin(t.aimAng) * (t.r + 10));
+      charOverlayGfx.lineStyle(0);
+      drawEnemyHpBar(charOverlayGfx, t, 32, 12);
+    }
+  }
+  charPool.end(); charDimPool.end();
   pickupGfx.clear(); pickupDimGfx.clear();
   for (const p of pickups) { drawPickup(pickupGfx, p, false); drawPickup(pickupDimGfx, p, true); }
   portalGfx.clear(); portalDimGfx.clear();
   if (exitPortal) { drawPortal(portalGfx, exitPortal, false); drawPortal(portalDimGfx, exitPortal, true); }
 
   bulletGfx.clear();
-  for (const b of playerBullets) {
-    const c = b.color || 0xc4f1ff;
-    bulletGfx.beginFill(c, 0.25); bulletGfx.drawCircle(b.x, b.y, 8); bulletGfx.endFill();
-    bulletGfx.beginFill(c, 0.5); bulletGfx.drawCircle(b.x, b.y, 4.5); bulletGfx.endFill();
-    bulletGfx.beginFill(0xffffff, 1); bulletGfx.drawCircle(b.x, b.y, 2); bulletGfx.endFill();
-  }
+  for (const b of playerBullets) drawFriendlyBullet(bulletGfx, b);
   for (const b of enemyBullets) {
     if (b.color === 'suppress') {
       bulletGfx.beginFill(0xff5050, 0.22); bulletGfx.drawCircle(b.x, b.y, 8); bulletGfx.endFill();
@@ -3542,6 +4601,98 @@ function render() {
     for (const dz of deadZones) { dg.lineStyle(1, 0xff5050, 0.4); dg.drawCircle(dz.x, dz.y, 80); }
     debugLayer.addChild(dg);
   }
+}
+
+// Each projectile kind gets its own look so you can read a fight at a glance.
+function drawFriendlyBullet(g, b) {
+  const c = b.color || 0xc4f1ff;
+  const sp = Math.hypot(b.vx, b.vy) || 1;
+  const ux = b.vx / sp, uy = b.vy / sp;
+  switch (b.kind) {
+    case 'rail':
+      g.lineStyle(5, c, 0.3); g.moveTo(b.x - ux * 46, b.y - uy * 46); g.lineTo(b.x, b.y);
+      g.lineStyle(2, 0xffffff, 0.95); g.moveTo(b.x - ux * 30, b.y - uy * 30); g.lineTo(b.x, b.y);
+      g.lineStyle(0);
+      break;
+    case 'rocket':
+      g.lineStyle(5, c, 0.95); g.moveTo(b.x - ux * 10, b.y - uy * 10); g.lineTo(b.x, b.y);
+      g.lineStyle(0);
+      g.beginFill(0xfff2c4, 1); g.drawCircle(b.x, b.y, 2.5); g.endFill();
+      g.beginFill(c, 0.25); g.drawCircle(b.x - ux * 10, b.y - uy * 10, 7); g.endFill();
+      break;
+    case 'disc': {
+      g.beginFill(c, 0.22); g.drawCircle(b.x, b.y, 9); g.endFill();
+      const pts = [];
+      for (let k = 0; k < 4; k++) { const a = b.spin + k * Math.PI / 2; pts.push(b.x + Math.cos(a) * 6, b.y + Math.sin(a) * 6); }
+      g.lineStyle(1, 0xffffff, 0.9); g.beginFill(c, 0.9); g.drawPolygon(pts); g.endFill(); g.lineStyle(0);
+      break;
+    }
+    case 'plasma':
+      g.beginFill(c, 0.22); g.drawCircle(b.x, b.y, 13); g.endFill();
+      g.beginFill(c, 0.6); g.drawCircle(b.x, b.y, 7); g.endFill();
+      g.beginFill(0xffffff, 1); g.drawCircle(b.x, b.y, 3); g.endFill();
+      break;
+    case 'pellet': {
+      let a = 1;
+      if (b.falloff) { const [f0, f1, fMin] = b.falloff; a = 1 - Math.max(0, Math.min(1, (b.traveled - f0) / (f1 - f0))) * (1 - fMin); }
+      g.beginFill(c, 0.25 * a); g.drawCircle(b.x, b.y, 6); g.endFill();
+      g.beginFill(c, 0.7 * a + 0.2); g.drawCircle(b.x, b.y, 3); g.endFill();
+      g.beginFill(0xffffff, a); g.drawCircle(b.x, b.y, 1.4); g.endFill();
+      break;
+    }
+    case 'needle':
+      g.lineStyle(2, c, 0.9); g.moveTo(b.x - ux * 9, b.y - uy * 9); g.lineTo(b.x, b.y); g.lineStyle(0);
+      g.beginFill(0xffffff, 1); g.drawCircle(b.x, b.y, 1.5); g.endFill();
+      break;
+    default:
+      g.beginFill(c, 0.25); g.drawCircle(b.x, b.y, 8); g.endFill();
+      g.beginFill(c, 0.5); g.drawCircle(b.x, b.y, 4.5); g.endFill();
+      g.beginFill(0xffffff, 1); g.drawCircle(b.x, b.y, 2); g.endFill();
+  }
+}
+// A drone that gets shot reacts: full awareness, knows where the shooter is,
+// and breaks cover if it has been sitting there a while.
+function alertDroneFromHit(e, b) {
+  e.awareness = 1;
+  const src = b.owner === 'ally' ? (allies.find(a => !a.downed) || player) : player;
+  e.lastSeenX = src.x; e.lastSeenY = src.y;
+  if (e.behavior === 'COVER' && e.coverHoldTimer > 1) {
+    e.behavior = 'PATROL';
+    e.coverSlot = null;
+    callout(e, 'TAKING FIRE!', 0xff5050);
+  }
+}
+
+// Rocket burst: damage falls off linearly from the centre. Hits every enemy
+// in range, and the player too (at half strength) if they are too close.
+function explodeRocket(b) {
+  const R = b.splash;
+  let hitAny = false;
+  for (const e of drones) {
+    const d = Math.hypot(e.x - b.x, e.y - b.y) - e.r;
+    if (d < R) {
+      e.hp -= b.dmg * (d <= 0 ? 1 : 0.5) + b.splashDmg * Math.max(0, 1 - Math.max(0, d) / R);
+      e.hitFlash = 0.1;
+      alertDroneFromHit(e, b); hitAny = true;
+    }
+  }
+  for (const t of turrets) {
+    const d = Math.hypot(t.x - b.x, t.y - b.y) - t.r;
+    if (d < R) { t.hp -= b.dmg * 0.5 + b.splashDmg * Math.max(0, 1 - Math.max(0, d) / R); t.hitFlash = 0.1; hitAny = true; }
+  }
+  if (hitAny && b.owner === 'player') stats.bulletsHit++;
+  if (b.owner === 'player' && player.alive) {
+    const d = Math.hypot(player.x - b.x, player.y - b.y) - player.r;
+    if (d < R * 0.8) {
+      player.hp -= b.splashDmg * 0.5 * Math.max(0, 1 - Math.max(0, d) / (R * 0.8));
+      flashHit();
+      if (player.hp <= 0) onPlayerDeath();
+    }
+  }
+  particles.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.22, max: 0.22, r: R * 0.42, color: 0xff8a3c });
+  particles.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.14, max: 0.14, r: R * 0.22, color: 0xfff2c4 });
+  spawnHitBurst(b.x, b.y, 0xff8a3c, 18);
+  spawnHitBurst(b.x, b.y, 0xffd84d, 10);
 }
 
 // ========================================================
@@ -3584,6 +4735,10 @@ function drawMiniMap() {
     const ps = p.type === 'cache' ? 2.5 : 1.5;
     miniCtx.fillRect(ox + p.x * s - ps/2, oy + p.y * s - ps/2, ps, ps);
   }
+  for (const a of allies) {
+    miniCtx.fillStyle = a.downed ? '#ff5050' : '#88f7c7';
+    miniCtx.fillRect(ox + a.x * s - 1.5, oy + a.y * s - 1.5, 3, 3);
+  }
   miniCtx.fillStyle = '#c4f1ff';
   miniCtx.beginPath();
   miniCtx.arc(ox + player.x * s, oy + player.y * s, 3, 0, Math.PI * 2);
@@ -3611,8 +4766,505 @@ function updateHUD() {
   foesText.textContent = drones.length + turrets.length;
   fpsTextEl.textContent = fpsDisplay.toString();
   creditsTextEl.textContent = loadout.credits;
-  weaponNameEl.textContent = WEAPONS[loadout.weapon].name;
+  const other = player.guns.length > 1 ? player.guns[1 - player.gunIdx] : null;
+  weaponNameEl.textContent = player.gun.name + ' · ' + (player.reloadT > 0 ? 'RELOAD' : player.ammo + '/' + player.gun.mag) +
+    (other ? ' ⇄ ' + other.icon : '');
+  weaponNameEl.classList.toggle('reloading', player.reloadT > 0);
 }
+
+// ========================================================
+// LOADOUT BAY (quick start + character + gun builder)
+// ========================================================
+const bayOverlay = document.getElementById('bayOverlay');
+let bayMode = 'start'; // 'start' (before mission 1) | 'between' (from the black market)
+let bayGunIdx = 0;     // which carried gun the gun panel edits in 'between' mode
+// The gun the bay is editing: the starting-gun choice before mission 1, or a
+// carried gun between missions (its core is fixed — new guns are bought).
+function bayGunCfg() { return bayMode === 'start' ? setup.gun : loadout.guns[bayGunIdx] || loadout.guns[0]; }
+
+function hexCss(n) { return '#' + n.toString(16).padStart(6, '0'); }
+function rgbaFromHex(hex, a) {
+  return `rgba(${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)},${a})`;
+}
+
+function openBay(mode, gunIdx = 0) {
+  bayMode = mode;
+  bayGunIdx = Math.min(gunIdx, loadout.guns.length - 1);
+  if (mode === 'start') gameState = 'setup';
+  document.getElementById('bayBackBtn').style.display = mode === 'between' ? '' : 'none';
+  const nextM = mode === 'start' ? 1 : missionNum + 1;
+  document.getElementById('baySub').textContent = 'NEXT // M' + String(nextM).padStart(2, '0');
+  buildBay();
+  bayOverlay.classList.add('show');
+}
+function closeBay() { bayOverlay.classList.remove('show'); }
+
+function setupMatchesPreset(p) {
+  return setup.gun.core === p.core && setup.chassis === p.chassis &&
+    GUN_TUNING_ORDER.every(k => (setup.gun.tuning[k] || 0) === (p.tuning[k] || 0));
+}
+function applyPreset(p) {
+  setup.gun.core = p.core;
+  setup.gun.tuning = { ...p.tuning };
+  setup.chassis = p.chassis;
+  onSetupChanged();
+}
+function randomizeEverything() {
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  // Tuning leans toward the middle so random kits stay playable.
+  const tune = () => pick([-2, -1, -1, 0, 0, 0, 1, 1, 2]);
+  if (bayMode === 'start') {
+    setup.gun.core = pick(GUN_CORE_ORDER);
+    setup.gun.tuning = { caliber: tune(), barrel: tune(), magazine: tune() };
+  } else {
+    // Mid-run the guns themselves are bought, so only their tuning changes.
+    for (const g of loadout.guns) g.tuning = { caliber: tune(), barrel: tune(), magazine: tune() };
+  }
+  setup.chassis = pick(CHASSIS_ORDER);
+  for (const id of SPRITE_SLOT_ORDER) {
+    spriteStore[id] = generateSprite(id, randomSeedText());
+    rebuildSpriteTexture(id);
+  }
+  saveSprites();
+  onSetupChanged();
+}
+function onSetupChanged() {
+  saveSetup();
+  if (bayMode === 'start') loadout.guns = [{ core: setup.gun.core, tuning: { ...setup.gun.tuning } }];
+  applyLoadout();
+  buildBay();
+}
+
+function buildBay() {
+  // Presets (starting kits — only before mission 1)
+  const presetRow = document.getElementById('presetRow');
+  presetRow.innerHTML = '';
+  document.getElementById('presetNote').style.display = bayMode === 'start' ? 'none' : '';
+  if (bayMode === 'start') for (const p of LOADOUT_PRESETS) {
+    const core = GUN_CORES[p.core];
+    const b = document.createElement('button');
+    b.className = 'preset-chip' + (setupMatchesPreset(p) ? ' active' : '');
+    b.dataset.preset = p.id;
+    b.innerHTML = `<span class="pc-name">${p.name}</span><span class="pc-sub" style="color:${core.iconColor}">${core.name} · ${CHASSIS[p.chassis].name}</span>`;
+    presetRow.appendChild(b);
+  }
+
+  // Character slots
+  const charRow = document.getElementById('charRow');
+  charRow.innerHTML = '';
+  charPreviewCanvases.length = 0;
+  for (const id of SPRITE_SLOT_ORDER) {
+    const slot = SPRITE_SLOTS[id];
+    const sp = spriteStore[id];
+    const card = document.createElement('div');
+    card.className = 'char-card role-' + slot.role.toLowerCase() + (id === 'ally' && setup.squadSize === 0 ? ' dimmed' : '');
+    const seedLabel = !sp ? 'DEFAULT LOOK' : (sp.seed ? sp.seed + (sp.edited ? ' · EDITED' : '') : 'HAND-DRAWN');
+    card.innerHTML = `
+      <div class="char-role">${slot.role}</div>
+      <canvas class="char-canvas" width="64" height="64"></canvas>
+      <div class="char-name">${slot.name}</div>
+      <div class="char-seed" title="Seed">${seedLabel}</div>
+      <div class="char-actions">
+        <button class="mini-btn" data-action="rand-sprite" data-slot="${id}" title="New random sprite">RANDOM</button>
+        <button class="mini-btn" data-action="edit-sprite" data-slot="${id}" title="Open the sprite editor">EDIT</button>
+      </div>`;
+    charRow.appendChild(card);
+    const cv = card.querySelector('canvas');
+    charPreviewCanvases.push({ canvas: cv, slot: id });
+    drawSlotPreview(cv, id);
+  }
+
+  // Chassis + squad segmented controls
+  const chassisSeg = document.getElementById('chassisSeg');
+  chassisSeg.innerHTML = CHASSIS_ORDER.map(id => {
+    const c = CHASSIS[id];
+    return `<button class="seg-btn${setup.chassis === id ? ' active' : ''}" data-action="chassis" data-id="${id}" title="${c.desc}">${c.name}<small>${c.desc}</small></button>`;
+  }).join('');
+  const squadSeg = document.getElementById('squadSeg');
+  squadSeg.innerHTML = [0, 1, 2].map(n =>
+    `<button class="seg-btn${setup.squadSize === n ? ' active' : ''}" data-action="squad" data-id="${n}">${n === 0 ? 'SOLO' : n + ' DAWG' + (n > 1 ? 'S' : '')}<small>${n === 0 ? 'no squadmates' : n === 1 ? 'K-9 follows you' : 'K-9 and REX'}</small></button>`
+  ).join('');
+
+  // Gun cores
+  const cfg = bayGunCfg();
+  const start = bayMode === 'start';
+  document.getElementById('gunTitle').innerHTML = start
+    ? '// STARTING GUN <span class="hint-txt">pick one · buy a second in the black market</span>'
+    : '// YOUR GUNS <span class="hint-txt">tune what you carry · buy new guns in the black market</span>';
+  document.getElementById('gunSlotTabs').innerHTML = start ? '' : loadout.guns.map((g, i) =>
+    `<button class="seg-btn${i === bayGunIdx ? ' active' : ''}" data-action="gun-slot" data-id="${i}">SLOT ${i + 1}<small>${GUN_CORES[g.core].name}</small></button>`).join('');
+  const coreGrid = document.getElementById('coreGrid');
+  coreGrid.innerHTML = '';
+  for (const id of GUN_CORE_ORDER) {
+    const c = GUN_CORES[id];
+    const b = document.createElement('button');
+    b.className = 'core-chip' + (cfg.core === id ? ' active' : '') + (!start && cfg.core !== id ? ' locked' : '');
+    if (!start && cfg.core !== id) b.title = 'Buy this gun in the black market';
+    b.dataset.action = 'core'; b.dataset.id = id;
+    b.style.setProperty('--core', c.iconColor);
+    b.innerHTML = `<span class="core-icon" style="color:${c.iconColor};background:${rgbaFromHex(c.iconColor, 0.15)}">${c.icon}</span><span class="core-name">${c.name}</span>`;
+    coreGrid.appendChild(b);
+  }
+  buildGunDetail();
+
+  // Tuning sliders
+  const tuneEl = document.getElementById('tuneSliders');
+  tuneEl.innerHTML = '';
+  for (const k of GUN_TUNING_ORDER) {
+    const t = GUN_TUNING[k];
+    const v = cfg.tuning[k] || 0;
+    const row = document.createElement('div');
+    row.className = 'tune-row';
+    row.innerHTML = `
+      <div class="tune-head"><span class="tune-name">${t.name}</span><span class="tune-val" data-val="${k}">${tuneLabel(t, v)}</span></div>
+      <div class="tune-track"><span class="tune-lo">${t.lo}</span><input type="range" min="-2" max="2" step="1" value="${v}" data-tune="${k}" aria-label="${t.name}"><span class="tune-hi">${t.hi}</span></div>
+      <div class="tune-desc">${t.desc}</div>`;
+    tuneEl.appendChild(row);
+  }
+}
+function tuneLabel(t, v) { return v === 0 ? 'STOCK' : (v < 0 ? t.lo : t.hi) + ' ' + '▮'.repeat(Math.abs(v)); }
+
+function buildGunDetail() {
+  const cfg = bayGunCfg();
+  const g = computeGunStats(cfg);
+  const stock = computeGunStats({ core: cfg.core, tuning: {} });
+  const ch = CHASSIS[setup.chassis];
+  const tags = [];
+  if (g.pellets > 1) tags.push(`×${g.pellets} PELLETS`);
+  if (g.falloff) tags.push('DAMAGE FALLOFF');
+  if (g.splash) tags.push(`SPLASH ${Math.round(g.splash)}PX`);
+  if (g.pierce) tags.push(`PIERCE ×${g.pierce}`);
+  if (g.bounces) tags.push(`BOUNCE ×${g.bounces}`);
+  if (g.kind === 'rocket') tags.push('SELF-DAMAGE');
+  document.getElementById('coreDetail').innerHTML = `
+    <div class="cd-name" style="color:${g.iconColor}">${g.name}</div>
+    <div class="cd-desc">${g.desc}</div>
+    <div class="cd-procon"><span class="pro">+ ${g.pros}</span><span class="con">− ${g.cons}</span></div>
+    ${tags.length ? `<div class="cd-tags">${tags.map(t => `<span>${t}</span>`).join('')}</div>` : ''}`;
+  const mobility = (1 + ch.speed) * g.moveMult;
+  const bars = [
+    { label: 'BURST DPS',   v: g.burstDps,   s: stock.burstDps,   max: 260, fmt: v => Math.round(v) },
+    { label: 'SUSTAIN DPS', v: g.sustainDps, s: stock.sustainDps, max: 120, fmt: v => Math.round(v) },
+    { label: 'PER SHOT',    v: g.dmg * g.pellets + g.splashDmg, s: stock.dmg * stock.pellets + stock.splashDmg, max: 110, fmt: v => Math.round(v) },
+    { label: 'RANGE',       v: g.range,      s: stock.range,      max: 1300, fmt: v => Math.round(v) + 'px' },
+    { label: 'MAGAZINE',    v: g.mag,        s: stock.mag,        max: 60, fmt: v => v },
+    { label: 'RELOAD',      v: g.reload,     s: stock.reload,     max: 4, fmt: v => v.toFixed(1) + 's', invert: true },
+    { label: 'MOBILITY',    v: mobility,     s: 1,                max: 1.3, fmt: v => Math.round(v * 100) + '%' },
+  ];
+  document.getElementById('gunStats').innerHTML = bars.map(b => {
+    const pct = Math.max(4, Math.min(100, (b.invert ? 1 - b.v / b.max : b.v / b.max) * 100));
+    const better = b.invert ? b.v < b.s - 1e-6 : b.v > b.s + 1e-6;
+    const worse = b.invert ? b.v > b.s + 1e-6 : b.v < b.s - 1e-6;
+    return `<div class="stat-bar"><span class="sb-label">${b.label}</span>
+      <span class="sb-track"><span class="sb-fill" style="width:${pct}%;background:${g.iconColor}"></span></span>
+      <span class="sb-val${better ? ' up' : worse ? ' down' : ''}">${b.fmt(b.v)}</span></div>`;
+  }).join('');
+}
+
+bayOverlay.addEventListener('click', e => {
+  const preset = e.target.closest('[data-preset]');
+  if (preset) { applyPreset(LOADOUT_PRESETS.find(p => p.id === preset.dataset.preset)); return; }
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const { action, id, slot } = btn.dataset;
+  if (action === 'core') { if (bayMode === 'start') { setup.gun.core = id; onSetupChanged(); } }
+  else if (action === 'gun-slot') { bayGunIdx = Number(id); buildBay(); }
+  else if (action === 'chassis') { setup.chassis = id; onSetupChanged(); }
+  else if (action === 'squad') { setup.squadSize = Number(id); onSetupChanged(); }
+  else if (action === 'rand-sprite') {
+    spriteStore[slot] = generateSprite(slot, randomSeedText());
+    rebuildSpriteTexture(slot); saveSprites(); buildBay();
+  } else if (action === 'edit-sprite') openEditor(slot);
+});
+bayOverlay.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.tune;
+  if (!k) return;
+  const v = clampInt(e.target.value, -2, 2);
+  bayGunCfg().tuning[k] = v;
+  const lab = bayOverlay.querySelector(`[data-val="${k}"]`);
+  if (lab) lab.textContent = tuneLabel(GUN_TUNING[k], v);
+  saveSetup(); applyLoadout(); buildGunDetail();
+  // Preset chips may now match / stop matching.
+  bayOverlay.querySelectorAll('.preset-chip').forEach(c => {
+    c.classList.toggle('active', setupMatchesPreset(LOADOUT_PRESETS.find(p => p.id === c.dataset.preset)));
+  });
+});
+document.getElementById('randomAllBtn').addEventListener('click', randomizeEverything);
+document.getElementById('resetTuneBtn').addEventListener('click', () => {
+  bayGunCfg().tuning = { caliber: 0, barrel: 0, magazine: 0 }; onSetupChanged();
+});
+document.getElementById('bayDeployBtn').addEventListener('click', () => {
+  closeBay();
+  shopOverlay.classList.remove('show');
+  if (bayMode === 'start') {
+    // New run: carry just the chosen starting gun.
+    loadout.guns = [{ core: setup.gun.core, tuning: { ...setup.gun.tuning } }];
+    loadout.activeGun = 0;
+  }
+  startMission(bayMode === 'start' ? 1 : missionNum + 1);
+});
+document.getElementById('bayBackBtn').addEventListener('click', () => { closeBay(); buildShop(); });
+
+// ========================================================
+// SPRITE EDITOR
+// ========================================================
+const editorOverlay = document.getElementById('editorOverlay');
+const editorCanvas = document.getElementById('editorCanvas');
+const editorCtx = editorCanvas.getContext('2d');
+const DEFAULT_PALETTE = ['#000000', '#0a0f1e', '#1d4f73', '#2f86b5', '#7fd3f5', '#7a1f4f', '#d63b8f', '#ff8ec8',
+  '#2a5d45', '#3fbf8f', '#9df5cf', '#ffd84d', '#fff2a8', '#ffffff', '#c8b49a', '#2a3346'];
+const editor = {
+  slot: 'player',
+  work: {},        // slotId -> working sprite (or null = default look)
+  undo: {},        // slotId -> [snapshot]
+  dirty: {},       // slotId -> true once changed
+  tool: 'pencil',  // pencil | eraser | fill | picker
+  color: 3,
+  mirror: true,
+  drawing: false, lastCell: -1, strokeTool: 'pencil',
+};
+
+function openEditor(slotId) {
+  for (const id of SPRITE_SLOT_ORDER) { editor.work[id] = cloneSprite(spriteStore[id]); editor.undo[id] = []; editor.dirty[id] = false; }
+  editor.slot = slotId || 'player';
+  buildEditorChrome();
+  editorOverlay.classList.add('show');
+}
+function closeEditor() { editorOverlay.classList.remove('show'); editor.drawing = false; }
+
+function workSprite(create) {
+  let w = editor.work[editor.slot];
+  if (!w && create) {
+    w = editor.work[editor.slot] = { seed: null, edited: true, palette: DEFAULT_PALETTE.slice(), data: '0'.repeat(256) };
+  }
+  return w;
+}
+function pushUndo() {
+  const w = editor.work[editor.slot];
+  const st = editor.undo[editor.slot];
+  st.push(w ? cloneSprite(w) : null);
+  if (st.length > 60) st.shift();
+}
+function markDirty() {
+  editor.dirty[editor.slot] = true;
+  const w = editor.work[editor.slot];
+  if (w) w.edited = true;
+}
+
+function buildEditorChrome() {
+  document.getElementById('editorTabs').innerHTML = SPRITE_SLOT_ORDER.map(id =>
+    `<button class="seg-btn${editor.slot === id ? ' active' : ''}" data-etab="${id}">${SPRITE_SLOTS[id].name}<small>${SPRITE_SLOTS[id].role}</small></button>`
+  ).join('');
+  document.getElementById('toolRow').innerHTML = [
+    ['pencil', 'PENCIL'], ['eraser', 'ERASER'], ['fill', 'FILL'], ['picker', 'PICK'],
+  ].map(([t, l]) => `<button class="mini-btn${editor.tool === t ? ' active' : ''}" data-tool="${t}">${l}</button>`).join('') +
+    `<button class="mini-btn${editor.mirror ? ' active' : ''}" data-tool="mirror" title="Mirror left/right while drawing">MIRROR</button>`;
+  const w = editor.work[editor.slot];
+  const sp = w || { seed: '' };
+  document.getElementById('seedInput').value = sp.seed || '';
+  renderEditor();
+}
+
+function renderPalette() {
+  const w = editor.work[editor.slot];
+  const pal = w ? w.palette : DEFAULT_PALETTE;
+  document.getElementById('paletteRow').innerHTML = pal.map((c, i) =>
+    `<button class="swatch${editor.color === i ? ' active' : ''}${i === 0 ? ' clear' : ''}" data-color="${i}" style="${i === 0 ? '' : 'background:' + c}" title="${i === 0 ? 'Transparent' : c}"></button>`
+  ).join('');
+  const ci = document.getElementById('colorInput');
+  ci.disabled = editor.color === 0;
+  ci.value = editor.color === 0 ? '#000000' : pal[editor.color];
+}
+
+function renderEditor() {
+  const ctx = editorCtx, W2 = editorCanvas.width, cell = W2 / SPRITE_SIZE;
+  ctx.imageSmoothingEnabled = false;
+  for (let y = 0; y < SPRITE_SIZE; y++) for (let x = 0; x < SPRITE_SIZE; x++) {
+    ctx.fillStyle = (x + y) % 2 ? '#13283d' : '#0d1f31';
+    ctx.fillRect(x * cell, y * cell, cell, cell);
+  }
+  const w = editor.work[editor.slot];
+  if (w) paintSprite(ctx, w, 0, 0, cell);
+  ctx.strokeStyle = 'rgba(196,241,255,0.08)'; ctx.lineWidth = 1;
+  for (let i = 1; i < SPRITE_SIZE; i++) {
+    ctx.beginPath(); ctx.moveTo(i * cell + 0.5, 0); ctx.lineTo(i * cell + 0.5, W2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * cell + 0.5); ctx.lineTo(W2, i * cell + 0.5); ctx.stroke();
+  }
+  if (editor.mirror) {
+    ctx.strokeStyle = 'rgba(255,62,160,0.45)';
+    ctx.beginPath(); ctx.moveTo(W2 / 2, 0); ctx.lineTo(W2 / 2, W2); ctx.stroke();
+  }
+  document.getElementById('editorEmptyHint').style.display = w ? 'none' : '';
+  renderPalette();
+  // Previews: actual size ×4 and in-game scale on a floor tile.
+  const pv = document.getElementById('editorPreview'), pctx = pv.getContext('2d');
+  pctx.imageSmoothingEnabled = false; pctx.clearRect(0, 0, pv.width, pv.height);
+  if (w) paintSprite(pctx, w, (pv.width - 64) / 2, (pv.height - 64) / 2, 4);
+  const pg = document.getElementById('editorPreviewGame'), gctx = pg.getContext('2d');
+  gctx.fillStyle = '#0e3550'; gctx.fillRect(0, 0, pg.width, pg.height);
+  gctx.strokeStyle = 'rgba(255,62,160,0.5)'; gctx.strokeRect(4.5, 4.5, pg.width - 9, pg.height - 9);
+  if (w) {
+    const sc = SPRITE_SLOTS[editor.slot].scale >= 2.5 ? 3 : 2;
+    paintSprite(gctx, w, Math.round((pg.width - 16 * sc) / 2), Math.round((pg.height - 16 * sc) / 2), sc);
+  }
+  const lbl = document.getElementById('editorSeedLabel');
+  lbl.textContent = !w ? 'DEFAULT LOOK (vector art)' : (w.seed ? 'SEED ' + w.seed + (w.edited ? ' · EDITED' : '') : 'HAND-DRAWN');
+}
+
+function cellFromEvent(ev) {
+  const r = editorCanvas.getBoundingClientRect();
+  const x = Math.floor((ev.clientX - r.left) / r.width * SPRITE_SIZE);
+  const y = Math.floor((ev.clientY - r.top) / r.height * SPRITE_SIZE);
+  if (x < 0 || y < 0 || x >= SPRITE_SIZE || y >= SPRITE_SIZE) return -1;
+  return y * SPRITE_SIZE + x;
+}
+function setPixel(w, idx, colorIdx) {
+  const arr = w.data.split('');
+  const ch = colorIdx.toString(16);
+  arr[idx] = ch;
+  if (editor.mirror) {
+    const x = idx % SPRITE_SIZE, y = Math.floor(idx / SPRITE_SIZE);
+    arr[y * SPRITE_SIZE + (SPRITE_SIZE - 1 - x)] = ch;
+  }
+  w.data = arr.join('');
+}
+function floodFill(w, idx, colorIdx) {
+  const arr = w.data.split('');
+  const from = arr[idx], to = colorIdx.toString(16);
+  if (from === to) return;
+  const stack = [idx];
+  while (stack.length) {
+    const i = stack.pop();
+    if (arr[i] !== from) continue;
+    arr[i] = to;
+    const x = i % SPRITE_SIZE, y = Math.floor(i / SPRITE_SIZE);
+    if (x > 0) stack.push(i - 1);
+    if (x < SPRITE_SIZE - 1) stack.push(i + 1);
+    if (y > 0) stack.push(i - SPRITE_SIZE);
+    if (y < SPRITE_SIZE - 1) stack.push(i + SPRITE_SIZE);
+  }
+  w.data = arr.join('');
+}
+function applyTool(idx, tool, first) {
+  if (idx < 0) return;
+  if (tool === 'picker') {
+    const w = editor.work[editor.slot];
+    if (w) { editor.color = parseInt(w.data[idx], 16); editor.tool = 'pencil'; buildEditorChrome(); }
+    return;
+  }
+  if (first) pushUndo();
+  const w = workSprite(true);
+  if (tool === 'fill') { if (first) floodFill(w, idx, editor.color); }
+  else setPixel(w, idx, tool === 'eraser' ? 0 : editor.color);
+  markDirty();
+  renderEditor();
+}
+editorCanvas.addEventListener('pointerdown', ev => {
+  ev.preventDefault();
+  editorCanvas.setPointerCapture(ev.pointerId);
+  editor.drawing = true;
+  editor.strokeTool = ev.button === 2 ? 'eraser' : editor.tool;
+  editor.lastCell = cellFromEvent(ev);
+  applyTool(editor.lastCell, editor.strokeTool, true);
+});
+editorCanvas.addEventListener('pointermove', ev => {
+  if (!editor.drawing) return;
+  if (editor.strokeTool !== 'pencil' && editor.strokeTool !== 'eraser') return;
+  const c = cellFromEvent(ev);
+  if (c === editor.lastCell) return;
+  editor.lastCell = c;
+  applyTool(c, editor.strokeTool, false);
+});
+const endStroke = () => { editor.drawing = false; };
+editorCanvas.addEventListener('pointerup', endStroke);
+editorCanvas.addEventListener('pointercancel', endStroke);
+
+function editorGenerate(seedText) {
+  pushUndo();
+  editor.work[editor.slot] = generateSprite(editor.slot, seedText);
+  editor.dirty[editor.slot] = true;
+  document.getElementById('seedInput').value = seedText;
+  renderEditor();
+}
+
+editorOverlay.addEventListener('click', e => {
+  const tab = e.target.closest('[data-etab]');
+  if (tab) { editor.slot = tab.dataset.etab; buildEditorChrome(); return; }
+  const tool = e.target.closest('[data-tool]');
+  if (tool) {
+    if (tool.dataset.tool === 'mirror') editor.mirror = !editor.mirror;
+    else editor.tool = tool.dataset.tool;
+    buildEditorChrome(); return;
+  }
+  const sw = e.target.closest('[data-color]');
+  if (sw) { editor.color = Number(sw.dataset.color); if (editor.tool === 'eraser' || editor.tool === 'picker') editor.tool = 'pencil'; buildEditorChrome(); return; }
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  switch (btn.id) {
+    case 'seedGenBtn': {
+      const v = document.getElementById('seedInput').value.trim() || randomSeedText();
+      editorGenerate(v.slice(0, 32)); break;
+    }
+    case 'seedRandBtn': editorGenerate(randomSeedText()); break;
+    case 'undoBtn': {
+      const st = editor.undo[editor.slot];
+      if (st.length) { editor.work[editor.slot] = st.pop(); editor.dirty[editor.slot] = true; renderEditor(); }
+      break;
+    }
+    case 'clearBtn': {
+      pushUndo();
+      const w = workSprite(true); w.data = '0'.repeat(256); w.seed = null; markDirty(); renderEditor(); break;
+    }
+    case 'defaultBtn': pushUndo(); editor.work[editor.slot] = null; editor.dirty[editor.slot] = true; renderEditor(); break;
+    case 'copyCodeBtn': {
+      const w = editor.work[editor.slot];
+      const ta = document.getElementById('shareCode');
+      ta.value = w ? 'CDS1:' + btoa(JSON.stringify({ s: w.seed, p: w.palette, d: w.data })) : '';
+      ta.select();
+      try { navigator.clipboard && navigator.clipboard.writeText(ta.value); } catch (err) { /* manual copy */ }
+      document.getElementById('shareMsg').textContent = w ? 'Code copied. Paste it here later to load this sprite.' : 'Nothing to copy: this slot uses the default look.';
+      break;
+    }
+    case 'loadCodeBtn': {
+      const msg = document.getElementById('shareMsg');
+      try {
+        const raw = document.getElementById('shareCode').value.trim().replace(/^CDS1:/, '');
+        const o = JSON.parse(atob(raw));
+        const sp = { seed: o.s || null, edited: false, palette: o.p, data: String(o.d).toLowerCase() };
+        if (!isValidSprite(sp)) throw new Error('bad');
+        pushUndo(); editor.work[editor.slot] = sp; editor.dirty[editor.slot] = true; renderEditor();
+        msg.textContent = 'Sprite loaded.';
+      } catch (err) { msg.textContent = 'That code could not be read.'; }
+      break;
+    }
+    case 'editorCancelBtn': closeEditor(); break;
+    case 'editorSaveBtn': {
+      for (const id of SPRITE_SLOT_ORDER) {
+        if (!editor.dirty[id]) continue;
+        spriteStore[id] = cloneSprite(editor.work[id]);
+        if (spriteStore[id]) spriteStore[id].edited = !!editor.work[id].edited;
+        rebuildSpriteTexture(id);
+      }
+      saveSprites();
+      closeEditor();
+      if (bayOverlay.classList.contains('show')) buildBay();
+      break;
+    }
+  }
+});
+document.getElementById('colorInput').addEventListener('input', e => {
+  if (editor.color === 0) return;
+  const w = editor.work[editor.slot];
+  if (!w) { pushUndo(); workSprite(true); }
+  const ww = editor.work[editor.slot];
+  ww.palette[editor.color] = e.target.value;
+  markDirty();
+  renderEditor();
+});
+document.getElementById('colorInput').addEventListener('pointerdown', () => { if (editor.work[editor.slot]) pushUndo(); });
+document.getElementById('seedInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('seedGenBtn').click(); }
+});
 
 // ========================================================
 // RESIZE & BOOT
@@ -3621,8 +5273,13 @@ function onResize() { W = window.innerWidth; H = window.innerHeight; app.rendere
 window.addEventListener('resize', onResize);
 window.addEventListener('orientationchange', () => setTimeout(onResize, 100));
 
-// Start mission 1
-startMission(1);
+// Boot: restore saved setup + sprites, then open the loadout bay.
+loadSetup();
+loadSprites();
+rebuildAllSpriteTextures();
+loadout.guns = [{ core: setup.gun.core, tuning: { ...setup.gun.tuning } }];
+applyLoadout();
+openBay('start');
 
 let last = performance.now();
 app.ticker.add(() => {
@@ -3632,6 +5289,7 @@ app.ticker.add(() => {
   if (dt > 0.1) dt = 0.1;
   fpsAcc += 1 / dt; fpsFrames++; fpsTimer += dt;
   if (fpsTimer >= 0.5) { fpsDisplay = Math.round(fpsAcc / fpsFrames); fpsAcc = 0; fpsFrames = 0; fpsTimer = 0; }
+  if (gameState === 'setup') return; // loadout bay before mission 1
   update(dt); render(); updateHUD(); drawMiniMap();
 });
 </script>
